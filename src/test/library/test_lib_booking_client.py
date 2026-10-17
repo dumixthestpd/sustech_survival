@@ -224,7 +224,7 @@ class TestRoomSchedule:
         ]
         assert slots[1].title == "team sync"
         assert slots[0].bookable is True
-        assert calls[0]["url"].endswith("/ic-web/borrow/reserve/roomInfo")
+        assert calls[0]["url"].endswith("/ic-web/reserve")
         assert calls[0]["params"] == {
             "sysKind": 1,
             "resvDates": "20260701",

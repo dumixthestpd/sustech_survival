@@ -11,7 +11,7 @@ Architecture mirrors `sustech_survival.booking.BookingClient` (ehall
         .home_summary()                    → home/page/room/idle
         .labs()                            → lab/devKindLabs
         .rooms(class_kind, kind_id, lab_id) → roomDevice/roomInfos
-        .room_schedule(dev_id, day, lab_id) → borrow/reserve/roomInfo
+        .room_schedule(dev_id, day, lab_id) → reserve (date-specific calendar)
         .my_reservations(start, end)       → reserve/resvInfo
         .reservation_count()               → reserve/count
         .add_reservation(payload, dry_run) → reserve  (POST)
@@ -240,10 +240,11 @@ class LibBookingClient:
     ) -> List[RoomSlot]:
         """Return the official fixed-interval calendar for one room and day.
 
-        The inventory endpoint is only a right-now snapshot. The IC SPA uses
-        ``/borrow/reserve/roomInfo`` for its date picker; this method mirrors
-        that request and turns its opening windows plus reservation records
-        into fixed slots suitable for a UI or a booking preflight.
+        The inventory endpoint is only a right-now snapshot. The IC SPA's
+        research-space calendar uses ``GET /reserve`` for its date picker;
+        this method mirrors that request and turns its opening windows plus
+        reservation records into fixed slots suitable for a UI or a booking
+        preflight.
 
         ``AVAILABLE`` is emitted only when the room detail response proves
         that the interval is open and has no overlapping reservation. Missing
@@ -257,7 +258,7 @@ class LibBookingClient:
 
         data = self._call(
             "GET",
-            "/borrow/reserve/roomInfo",
+            "/reserve",
             params={
                 "sysKind": class_kind,
                 "resvDates": day.strftime("%Y%m%d"),
