@@ -56,13 +56,8 @@ BOOKING_API = f"{BOOKING_BASE}/ic-web"
 # Off-campus signal — SUSTech firewall returns the same plain-text body on
 # 403 before any auth runs across all internal services. Canonical
 # detection lives in `sustech_survival.sso._offcampus`.
-from ...sso._offcampus import (
-    OFF_CAMPUS_BODY,
-    looks_off_campus as _looks_off_campus,
-    off_campus_hint,
-)
-
-OFF_CAMPUS_HINT = off_campus_hint("IC library booking")
+from ...sso._offcampus import OFF_CAMPUS_BODY, looks_off_campus as _looks_off_campus
+from .auth import OFF_CAMPUS_HINT
 
 # Server-side auth-error messages that should trigger an auto-relogin.
 # Captured during the 2026-06-29 probe.
@@ -929,7 +924,7 @@ def lib_booking() -> LibBookingClient:
     if not ok:
         raise LibBookingError(
             f"IC library booking auth failed: {reason}. "
-            f"Make sure credentials.txt is set and you're on campus Wi-Fi."
+            f"Make sure credentials.txt is set and the booking service is reachable."
         )
 
     sess = requests.Session()

@@ -41,14 +41,14 @@ BOOKING_API = f"{BOOKING_BASE}/ic-web"
 BOOKING_FINAL = "https://booking.lib.sustech.edu.cn/ic/home"
 ERR_PAGE = "https://booking.lib.sustech.edu.cn/#/error"
 
-# Off-campus signal: SUSTech firewall returns this exact body on 403
-# before any auth runs. Same pattern as pms + ehall-booking.
+# Legacy edge rejection marker. A 403 is reported clearly, but this client
+# does not assume that library booking requires campus Wi-Fi.
 OFF_CAMPUS_BODY = "Access forbidden, please contact administrator."
 OFF_CAMPUS_HINT = (
-    "IC library booking server blocked the request (HTTP 403: 'Access "
-    "forbidden, please contact administrator.'). You are most likely NOT "
-    "on the SUSTech campus network — connect to campus Wi-Fi / wired, or "
-    "this module will not work."
+    "IC library booking server rejected the request before returning JSON "
+    "(HTTP 403: 'Access forbidden, please contact administrator.'). "
+    "Check the service reachability and login session; campus Wi-Fi is not "
+    "required by this client."
 )
 
 

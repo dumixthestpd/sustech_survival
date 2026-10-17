@@ -601,7 +601,7 @@ class TestHttpErrors:
             text="Access forbidden, please contact administrator.",
         )])
         c = LibBookingClient(s)
-        with pytest.raises(LibBookingError, match="campus network"):
+        with pytest.raises(LibBookingError, match="campus Wi-Fi is not required"):
             c.whoami()
 
     def test_request_exception_wrapped(self):
