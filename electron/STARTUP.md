@@ -18,7 +18,7 @@ serve`) and opens a native window pointed at it.
 system envs are **never touched**. You only need Node:
 
 ```powershell
-cd D:\dumix\.openclaw\workspace\sustech_code\sustech_survival\electron
+cd D:\dumix\agents\sustech_code\sustech_survival\electron
 npm install        # ~250 MB (electron + electron-builder)
 npm start          # first run: creates .venv + installs [webui] (needs network, ~1 min)
 ```
@@ -28,13 +28,13 @@ install the module into the dev env yourself, as before:
 
 ```powershell
 conda activate ai-sustech-dev
-pip install -e "D:\dumix\.openclaw\workspace\sustech_code\sustech_survival[webui]"
+pip install -e "D:\dumix\agents\sustech_code\sustech_survival[webui]"
 ```
 
 ### Boot
 
 ```powershell
-cd D:\dumix\.openclaw\workspace\sustech_code\sustech_survival\electron
+cd D:\dumix\agents\sustech_code\sustech_survival\electron
 npm start
 ```
 
@@ -60,7 +60,7 @@ python -m sustech_survival.webui serve --port 21345 --host 127.0.0.1
 ### Rebuilding the installer after code changes
 
 ```powershell
-cd D:\dumix\.openclaw\workspace\sustech_code\sustech_survival\electron
+cd D:\dumix\agents\sustech_code\sustech_survival\electron
 
 # 1. Refresh the bundled Python's copy of the module (it's a REAL install,
 #    not editable — must be re-copied after every backend change)
