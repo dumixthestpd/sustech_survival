@@ -50,6 +50,8 @@ from .schema import (
     OpenTime,
     Reservation,
     Room,
+    RoomSlot,
+    RoomSlotState,
     RoomIdleCategory,
     UserInfo,
     build_reservation_payload,
@@ -69,6 +71,7 @@ __all__ = [
     "OFF_CAMPUS_BODY", "OFF_CAMPUS_HINT",
     # Schema
     "Room", "Lab", "LabWithRooms", "CampusGroup", "OpenTime",
+    "RoomSlot", "RoomSlotState",
     "RoomIdleCategory", "Reservation", "UserInfo",
     "build_reservation_payload", "format_ic_dt",
 ]

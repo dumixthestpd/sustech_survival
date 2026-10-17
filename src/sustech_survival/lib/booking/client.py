@@ -11,7 +11,8 @@ Architecture mirrors `sustech_survival.booking.BookingClient` (ehall
         .home_summary()                    → home/page/room/idle
         .labs()                            → lab/devKindLabs
         .rooms(class_kind, kind_id, lab_id) → roomDevice/roomInfos
-        .my_reservations(start, end)       → borrow/reserve/own
+        .room_schedule(dev_id, day, lab_id) → borrow/reserve/roomInfo
+        .my_reservations(start, end)       → reserve/resvInfo
         .reservation_count()               → reserve/count
         .add_reservation(payload, dry_run) → reserve  (POST)
         .cancel_reservation(resv_id)       → reserve/delete  (POST)
@@ -38,6 +39,8 @@ from .schema import (
     Lab,
     Reservation,
     Room,
+    RoomSlot,
+    RoomSlotState,
     RoomIdleCategory,
     UserInfo,
     build_reservation_payload,
@@ -228,6 +231,182 @@ class LibBookingClient:
             params={"classKind": class_kind, "kindId": kind_id, "labId": lab_id},
         ) or []
         return [CampusGroup.from_api(c) for c in data]
+
+    # -- Read: date-specific room availability ------------------------------
+
+    def room_schedule(
+        self,
+        dev_id: int,
+        day: date,
+        *,
+        lab_id: int,
+        class_kind: int = DEFAULT_CLASS_KIND,
+        slot_minutes: int = 30,
+    ) -> List[RoomSlot]:
+        """Return the official fixed-interval calendar for one room and day.
+
+        The inventory endpoint is only a right-now snapshot. The IC SPA uses
+        ``/borrow/reserve/roomInfo`` for its date picker; this method mirrors
+        that request and turns its opening windows plus reservation records
+        into fixed slots suitable for a UI or a booking preflight.
+
+        ``AVAILABLE`` is emitted only when the room detail response proves
+        that the interval is open and has no overlapping reservation. Missing
+        room data, missing opening windows, or a rejected request raises
+        ``LibBookingError`` instead of silently presenting unsafe green slots.
+        """
+        if lab_id <= 0:
+            raise LibBookingError("room_schedule requires the room's lab_id")
+        if slot_minutes <= 0 or slot_minutes > 24 * 60:
+            raise ValueError("slot_minutes must be between 1 and 1440")
+
+        data = self._call(
+            "GET",
+            "/borrow/reserve/roomInfo",
+            params={
+                "sysKind": class_kind,
+                "resvDates": day.strftime("%Y%m%d"),
+                "page": 1,
+                "pageSize": 10,
+                "labIds": lab_id,
+                "kindId": "",
+                "devIds": dev_id,
+            },
+        )
+        room = self._room_detail(data, dev_id)
+        if room is None:
+            raise LibBookingError(
+                f"room calendar returned no room {dev_id} for {day.isoformat()}"
+            )
+
+        windows = self._room_windows(room, day)
+        if not windows:
+            raise LibBookingError(
+                f"room {dev_id} returned no opening window for {day.isoformat()}"
+            )
+
+        reservations = self._room_reservations(room, day)
+        step = timedelta(minutes=slot_minutes)
+        first = min(start for start, _ in windows)
+        last = max(end for _, end in windows)
+        slots: List[RoomSlot] = []
+        cursor = first
+        now = datetime.now()
+        while cursor + step <= last:
+            end = cursor + step
+            open_now = any(cursor >= start and end <= finish for start, finish in windows)
+            reservation = next(
+                (
+                    item for item in reservations
+                    if item[0] < end and item[1] > cursor
+                ),
+                None,
+            )
+            if not open_now:
+                state = RoomSlotState.CLOSED
+                title = ""
+            elif reservation is None:
+                state = RoomSlotState.AVAILABLE
+                title = ""
+            else:
+                resv_start, resv_end, resv_title, resv_status = reservation
+                in_use = bool(resv_status & 4) or (
+                    resv_start <= now < resv_end and day == now.date()
+                )
+                state = RoomSlotState.IN_USE if in_use else RoomSlotState.RESERVED
+                title = resv_title
+            slots.append(RoomSlot(start=cursor, end=end, state=state, title=title))
+            cursor = end
+        return slots
+
+    @staticmethod
+    def _room_detail(data: Any, dev_id: int) -> Optional[dict]:
+        """Find a room in the list-or-object shapes used by the IC service."""
+        if isinstance(data, dict):
+            rows = data.get("data") if "data" in data else data
+        else:
+            rows = data
+        if isinstance(rows, dict):
+            rows = [rows]
+        if not isinstance(rows, list):
+            return None
+        return next(
+            (row for row in rows if isinstance(row, dict) and int(row.get("devId", 0) or 0) == dev_id),
+            None,
+        )
+
+    @staticmethod
+    def _clock_on_day(value: Any, day: date) -> Optional[datetime]:
+        text = str(value or "").strip().replace("T", " ")
+        text = text.split(" ")[-1].split("+")[0].split(".")[0]
+        parts = text.split(":")
+        if len(parts) < 2:
+            return None
+        try:
+            return datetime.combine(day, datetime.min.time()).replace(
+                hour=int(parts[0]), minute=int(parts[1]), second=0, microsecond=0,
+            )
+        except ValueError:
+            return None
+
+    @classmethod
+    def _room_windows(cls, room: dict, day: date) -> List[tuple]:
+        raw = room.get("openTimes") or []
+        if isinstance(raw, dict):
+            raw = [raw]
+        windows = []
+        for item in raw:
+            if not isinstance(item, dict):
+                continue
+            start = cls._clock_on_day(item.get("openStartTime"), day)
+            end = cls._clock_on_day(item.get("openEndTime"), day)
+            if start and end and end > start:
+                windows.append((start, end))
+        if not windows:
+            start = cls._clock_on_day(room.get("openStart"), day)
+            end = cls._clock_on_day(room.get("openEnd"), day)
+            if start and end and end > start:
+                windows.append((start, end))
+        return windows
+
+    @classmethod
+    def _room_reservations(cls, room: dict, day: date) -> List[tuple]:
+        raw = room.get("resvInfo") or room.get("resvInfos") or []
+        if isinstance(raw, dict):
+            raw = [raw]
+        result = []
+        for item in raw:
+            if not isinstance(item, dict):
+                continue
+            try:
+                status = int(item.get("resvStatus", 0) or 0)
+            except (TypeError, ValueError):
+                status = 0
+            if status & 128:
+                continue
+            start = cls._reservation_time(
+                item.get("startTime") or item.get("resvBeginTime"), day,
+            )
+            end = cls._reservation_time(
+                item.get("endTime") or item.get("resvEndTime"), day,
+            )
+            if start and end and end > start:
+                title = str(item.get("title") or item.get("testName") or "")
+                result.append((start, end, title, status))
+        return result
+
+    @classmethod
+    def _reservation_time(cls, value: Any, day: date) -> Optional[datetime]:
+        if isinstance(value, (int, float)) or (
+            isinstance(value, str) and value.strip().isdigit()
+        ):
+            try:
+                number = int(value)
+                if number > 1_000_000_000_000:
+                    return datetime.fromtimestamp(number / 1000)
+            except (TypeError, ValueError, OSError, OverflowError):
+                return None
+        return cls._clock_on_day(value, day)
 
     # -- Read: my reservations -----------------------------------------------
 

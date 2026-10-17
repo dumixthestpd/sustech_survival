@@ -26,6 +26,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from enum import Enum
 from typing import List, Optional
 
 
@@ -129,6 +130,33 @@ class OpenTime:
             open_end_time=raw.get("openEndTime", ""),
             open_limit=int(raw.get("openLimit", 0) or 0),
         )
+
+
+class RoomSlotState(str, Enum):
+    """The state of one fixed room-booking interval."""
+
+    AVAILABLE = "available"
+    RESERVED = "reserved"
+    IN_USE = "in_use"
+    CLOSED = "closed"
+
+
+@dataclass
+class RoomSlot:
+    """One fixed interval in a room's date-specific availability timeline.
+
+    ``AVAILABLE`` is the only state a caller may offer as a booking action.
+    The client never turns a missing calendar response into an available slot.
+    """
+
+    start: datetime
+    end: datetime
+    state: RoomSlotState
+    title: str = ""
+
+    @property
+    def bookable(self) -> bool:
+        return self.state is RoomSlotState.AVAILABLE
 
 
 @dataclass

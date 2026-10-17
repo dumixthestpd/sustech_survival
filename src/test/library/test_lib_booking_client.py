@@ -13,7 +13,7 @@ the client:
 from __future__ import annotations
 
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -32,6 +32,7 @@ from sustech_survival.lib.booking.client import (
 from sustech_survival.lib.booking.schema import (
     CampusGroup,
     Reservation,
+    RoomSlotState,
     RoomIdleCategory,
     UserInfo,
     build_reservation_payload,
@@ -195,6 +196,51 @@ class TestRooms:
         assert isinstance(groups[0], CampusGroup)
         assert groups[0].labs[0].rooms[0].dev_id == 13
         assert calls[0]["params"] == {"classKind": 1, "kindId": 1, "labId": 4}
+
+
+class TestRoomSchedule:
+    def test_builds_fixed_slots_from_date_specific_room_info(self):
+        s, calls = _make_session([_ok([{
+            "devId": 13,
+            "openTimes": [
+                {"openStartTime": "08:00", "openEndTime": "10:00"},
+            ],
+            "resvInfo": [{
+                "resvBeginTime": "2026-07-01 08:30:00",
+                "resvEndTime": "2026-07-01 09:00:00",
+                "resvStatus": 1027,
+                "testName": "team sync",
+            }],
+        }])])
+        c = LibBookingClient(s)
+
+        slots = c.room_schedule(13, date(2026, 7, 1), lab_id=4)
+
+        assert [slot.state for slot in slots] == [
+            RoomSlotState.AVAILABLE,
+            RoomSlotState.RESERVED,
+            RoomSlotState.AVAILABLE,
+            RoomSlotState.AVAILABLE,
+        ]
+        assert slots[1].title == "team sync"
+        assert slots[0].bookable is True
+        assert calls[0]["url"].endswith("/ic-web/borrow/reserve/roomInfo")
+        assert calls[0]["params"] == {
+            "sysKind": 1,
+            "resvDates": "20260701",
+            "page": 1,
+            "pageSize": 10,
+            "labIds": 4,
+            "kindId": "",
+            "devIds": 13,
+        }
+
+    def test_requires_lab_id_to_avoid_ambiguous_calendar_queries(self):
+        s, calls = _make_session([])
+        c = LibBookingClient(s)
+        with pytest.raises(LibBookingError, match="requires the room's lab_id"):
+            c.room_schedule(13, date(2026, 7, 1), lab_id=0)
+        assert calls == []
 
 
 # -- reservation_count + my_reservations + resv_info ------------------------
