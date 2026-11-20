@@ -214,14 +214,11 @@ def fetch_aqi() -> Optional[dict]:
     data = fetch_json(url)
     if not data:
         return None
-    cur = data["current"]
-    aqi = cur["us_aqi"]
-    return {
-        "aqi": aqi,
-        "aqi_level": aqi_level(aqi),
-        "pm2_5": cur.get("pm2_5"),
-        "pm10": cur.get("pm10"),
-    }
+    from .air_quality import model_reading
+    reading = model_reading(data.get("current", {}))
+    if reading is not None:
+        reading["aqi_level"] = aqi_level(reading["aqi"])
+    return reading
 
 
 def fetch_library_status() -> str:
