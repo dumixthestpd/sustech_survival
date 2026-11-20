@@ -32,6 +32,7 @@ from .auth import (
     OFF_CAMPUS_BODY,
     OFF_CAMPUS_HINT,
 )
+from .availability import interval_state
 from .client import (
     AUTH_ERROR_MESSAGES,
     DEFAULT_CLASS_KIND,
@@ -72,6 +73,7 @@ __all__ = [
     # Schema
     "Room", "Lab", "LabWithRooms", "CampusGroup", "OpenTime",
     "RoomSlot", "RoomSlotState",
+    "interval_state",
     "RoomIdleCategory", "Reservation", "UserInfo",
     "build_reservation_payload", "format_ic_dt",
 ]

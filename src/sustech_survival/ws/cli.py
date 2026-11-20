@@ -88,12 +88,17 @@ def list_cmd(page, page_size, year_code, project_type, grade_id, as_json) -> Non
 
 @cli.command(name="search", help="Search programs by keyword.")
 @click.argument("query")
+@click.option("--year", default="", help="Catalog year")
+@click.option("--region", default="", help="Exact region label from the catalog")
+@click.option("--type-text", "project_type", default="", help="Exact project-type label")
+@click.option("--appliable-only", is_flag=True, help="Only server-reported available applications")
 @click.option("-p", "--page", default=1, show_default=True)
 @click.option("-n", "--page-size", default=10, show_default=True)
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON.")
-def search_cmd(query, page, page_size, as_json) -> None:
+def search_cmd(query, page, page_size, as_json, year, region, project_type, appliable_only) -> None:
     """Search programs by keyword."""
-    result = search_programs(query, page=page, page_size=page_size)
+    result = search_programs(query, page=page, page_size=page_size, year=year, region=region,
+                             project_type=project_type, appliable_only=appliable_only)
     if as_json:
         click.echo(json.dumps(result, ensure_ascii=False, indent=2))
         return

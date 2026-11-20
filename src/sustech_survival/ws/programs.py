@@ -83,7 +83,6 @@ def parse_ms_date(raw: str) -> str | None:
 def clean_str(s: str) -> str:
     """Strip HTML tags, decode entities, collapse whitespace."""
     s = re.sub(r"<[^>]+>", "", s)    # remove tags first (includes style="..." content)
-    s = re.sub(r"&[a-z]+;", "", s)  # remove &nbsp; &gt; &lt; etc.
     s = html.unescape(s)
     s = re.sub(r"\s+", " ", s).strip()
     return s
@@ -197,9 +196,23 @@ def list_programs(
     }
 
 
-def search_programs(query: str, page: int = 1, page_size: int = 10) -> dict[str, Any]:
-    """Search programs by keyword."""
-    return list_programs(keywords=query, page=page, page_size=page_size)
+def search_programs(query: str, page: int = 1, page_size: int = 10, *, year: str = "",
+                    region: str = "", project_type: str = "", appliable_only: bool = False) -> dict[str, Any]:
+    """Search the complete catalog, then paginate matching programs."""
+    from .catalog import filter_catalog
+    if page < 1 or page_size < 1:
+        raise ValueError("page and page_size must be positive")
+    rows = filter_catalog(catalog_programs(), query=query, year=year, region=region,
+                          project_type=project_type, appliable_only=appliable_only)
+    offset = (page - 1) * page_size
+    return {"record_count": len(rows), "page": page, "page_size": page_size,
+            "programs": rows[offset:offset + page_size]}
+
+
+def catalog_programs() -> list[dict[str, Any]]:
+    """Load all WS pages for reliable local keyword search and combined facets."""
+    from .catalog import collect_pages
+    return collect_pages(list_programs)
 
 
 def get_count(

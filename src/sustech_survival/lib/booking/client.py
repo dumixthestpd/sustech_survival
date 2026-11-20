@@ -28,8 +28,10 @@ the `ic-cookie` set.
 from __future__ import annotations
 
 import re
+import threading
+import time
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any, List, Optional
 
 import requests
@@ -229,6 +231,22 @@ class LibBookingClient:
 
     # -- Read: date-specific room availability ------------------------------
 
+    def _calendar_page(self, params: dict) -> Any:
+        """Pace calendar reads and retry only an explicit frequency refusal once."""
+        lock = self.__dict__.setdefault("_calendar_lock", threading.Lock())
+        with lock:
+            for attempt in range(2):
+                last = getattr(self, "_calendar_last_read", None)
+                wait = 0 if last is None else 2.0 - (time.monotonic() - last)
+                if wait > 0:
+                    time.sleep(wait)
+                self._calendar_last_read = time.monotonic()
+                try:
+                    return self._call("GET", "/reserve", params=params)
+                except LibBookingError as error:
+                    if attempt or "请求频繁" not in str(error):
+                        raise
+
     def room_schedule(
         self,
         dev_id: int,
@@ -256,10 +274,7 @@ class LibBookingClient:
         if slot_minutes <= 0 or slot_minutes > 24 * 60:
             raise ValueError("slot_minutes must be between 1 and 1440")
 
-        data = self._call(
-            "GET",
-            "/reserve",
-            params={
+        data = self._calendar_page({
                 "sysKind": class_kind,
                 "resvDates": day.strftime("%Y%m%d"),
                 "page": 1,
@@ -267,18 +282,47 @@ class LibBookingClient:
                 "labIds": lab_id,
                 "kindId": "",
                 "devIds": dev_id,
-            },
-        )
+            })
         room = self._room_detail(data, dev_id)
         if room is None:
             raise LibBookingError(
                 f"room calendar returned no room {dev_id} for {day.isoformat()}"
             )
 
+        return self._calendar_slots(room, day, slot_minutes)
+
+    def lab_schedule(self, lab_id: int, day: date, *, slot_minutes: int = 1) -> dict[int, List[RoomSlot]]:
+        """Read one floor's calendars together. The server rejects comma-joined lab IDs.
+
+        Missing room data is omitted; callers must retain an unknown state for such rooms.
+        """
+        if lab_id <= 0 or not 1 <= slot_minutes <= 1440:
+            raise ValueError("A valid lab_id and slot_minutes are required")
+        result, page = {}, 1
+        while True:
+            rows = self._calendar_page({
+                "sysKind": DEFAULT_CLASS_KIND, "resvDates": day.strftime("%Y%m%d"),
+                "page": page, "pageSize": 100, "labIds": lab_id, "kindId": "", "devIds": "",
+            })
+            if not isinstance(rows, list):
+                raise LibBookingError("Floor calendar did not return a room list")
+            for row in rows:
+                identity = int(row.get("devId", 0))
+                if identity <= 0 or identity in result:
+                    raise LibBookingError("Floor calendar returned missing/repeated room identities")
+                try:
+                    result[identity] = self._calendar_slots(row, day, slot_minutes)
+                except LibBookingError:
+                    result[identity] = []
+            if len(rows) < 100:
+                return result
+            page += 1
+
+    def _calendar_slots(self, room: dict, day: date, slot_minutes: int) -> List[RoomSlot]:
         windows = self._room_windows(room, day)
         if not windows:
             raise LibBookingError(
-                f"room {dev_id} returned no opening window for {day.isoformat()}"
+                f"room {room.get('devId')} returned no opening window for {day.isoformat()}"
             )
 
         reservations = self._room_reservations(room, day)
@@ -287,7 +331,7 @@ class LibBookingClient:
         last = max(end for _, end in windows)
         slots: List[RoomSlot] = []
         cursor = first
-        now = datetime.now()
+        now = datetime.now(timezone(timedelta(hours=8))).replace(tzinfo=None)
         while cursor + step <= last:
             end = cursor + step
             open_now = any(cursor >= start and end <= finish for start, finish in windows)
@@ -314,6 +358,17 @@ class LibBookingClient:
             slots.append(RoomSlot(start=cursor, end=end, state=state, title=title))
             cursor = end
         return slots
+
+    def interval_availability(self, dev_id: int, begin: datetime, end: datetime, *, lab_id: int) -> str:
+        """Read the actual date calendar and check every minute of the requested interval.
+
+        A transport or authentication failure propagates; it must not be presented as free.
+        """
+        from .availability import interval_state
+        if end <= begin or begin.date() != end.date():
+            raise ValueError("Expected an increasing interval within one calendar day")
+        slots = self.room_schedule(dev_id, begin.date(), lab_id=lab_id, slot_minutes=1)
+        return interval_state(slots, begin, end)
 
     @staticmethod
     def _room_detail(data: Any, dev_id: int) -> Optional[dict]:
@@ -399,9 +454,15 @@ class LibBookingClient:
             try:
                 number = int(value)
                 if number > 1_000_000_000_000:
-                    return datetime.fromtimestamp(number / 1000)
+                    return datetime.fromtimestamp(number / 1000, timezone(timedelta(hours=8))).replace(tzinfo=None)
             except (TypeError, ValueError, OSError, OverflowError):
                 return None
+        if isinstance(value, str):
+            try:
+                stamp = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
+                return stamp.astimezone(timezone(timedelta(hours=8))).replace(tzinfo=None) if stamp.tzinfo else stamp
+            except ValueError:
+                pass
         return cls._clock_on_day(value, day)
 
     # -- Read: my reservations -----------------------------------------------
