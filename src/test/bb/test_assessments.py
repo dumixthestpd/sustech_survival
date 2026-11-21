@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import inspect
 from datetime import datetime, timezone
 from urllib.parse import parse_qs, urlsplit
 
@@ -19,6 +20,24 @@ UID = "_user_1"
 NOW = datetime(2026, 10, 7, 12, tzinfo=assessments.CST)
 C1, C2, OLD = "_101_1", "_102_1", "_103_1"
 TERM = "_10_1"
+
+
+def test_attempt_feedback_is_teacher_text_and_zero_is_a_published_score():
+    result = assessments._attempt_summary({
+        "status": "Completed", "score": 0,
+        "feedback": "<p>Revise &amp; resubmit.</p><script>private()</script><p>See rubric.</p>",
+        "studentComments": "student text", "graderNotes": "private grader note",
+    })
+    assert result["score"] == 0 and result["has_score"] is True
+    assert result["feedback"] == "Revise & resubmit.\nSee rubric."
+    assert "student text" not in str(result) and "private" not in str(result)
+
+
+def test_submission_state_does_not_treat_draft_or_failed_read_as_submitted():
+    assert assessments._attempt_state([{"status": "InProgress"}]) == "draft"
+    assert assessments._attempt_state([{"status": "NeedsGrading"}]) == "submitted"
+    assert assessments._attempt_state([{"status": "Completed"}, {"status": "InProgress"}]) == "submitted"
+    assert assessments._attempt_state([{"status": "unexpected"}]) == "unknown"
 
 
 class Response:
@@ -455,13 +474,14 @@ def test_cli_json_is_clean_and_partial_coverage_exits_one(session, monkeypatch, 
         return report
 
     monkeypatch.setattr(assessment_cli, "query", read)
-    result = CliRunner().invoke(cli, [command, "--json"])
+    runner = CliRunner(**({"mix_stderr": False} if "mix_stderr" in inspect.signature(CliRunner).parameters else {}))
+    result = runner.invoke(cli, [command, "--json"])
     assert result.exit_code == 0, result.output
     assert json.loads(result.stdout)["complete"]
     assert "auth diagnostic" in result.stderr
     report["complete"] = False
     report["unknown"] = [{"reason": "synthetic"}]
-    result = CliRunner().invoke(cli, [command, "--json"])
+    result = runner.invoke(cli, [command, "--json"])
     assert result.exit_code == 1
     assert not json.loads(result.stdout)["complete"]
 

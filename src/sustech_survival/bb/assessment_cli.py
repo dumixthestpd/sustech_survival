@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import io
 import json
 import sys
 from datetime import datetime
@@ -60,6 +61,8 @@ def _render(report: dict) -> None:
                     grade = "score not provided"
                 exempt = "; exempt attempt" if attempt["exempt"] else ""
                 click.echo(f"  Attempt {attempt['id']}: {attempt['status']}; {grade}{exempt}")
+                if attempt.get("feedback"):
+                    click.echo(f"  Teacher feedback: {attempt['feedback']}")
             if row["grade"] and row["grade"]["score"] is not None:
                 click.echo(
                     f"  BB column grade: {row['grade']['score']}/{possible} (reported by BB)"
@@ -93,10 +96,13 @@ def _run(
     lower, upper = _bound(due_from, "--due-from"), _bound(due_until, "--due-until")
     try:
         # Existing authentication diagnostics must not contaminate stdout JSON.
-        with contextlib.redirect_stdout(sys.stderr):
+        diagnostics = io.StringIO()
+        with contextlib.redirect_stdout(diagnostics):
             report = query(
                 mode, semester=semester, course_ids=courses, due_from=lower, due_until=upper
             )
+        if diagnostics.getvalue():
+            click.echo(diagnostics.getvalue(), err=True, nl=False)
     except ValueError as exc:
         raise click.UsageError(str(exc)) from exc
     if json_output:

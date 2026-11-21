@@ -211,6 +211,12 @@ def _scope(
 
 
 def _attempt_summary(attempt: dict) -> dict:
+    from bs4 import BeautifulSoup
+
+    # Only the current user's teacher feedback; never student comments or grader notes.
+    feedback = BeautifulSoup(attempt.get("feedback") or "", "html.parser")
+    for node in feedback(["script", "style"]):
+        node.decompose()
     score = attempt.get("score")
     raw = score.get("raw") if isinstance(score, dict) else score
     display = score.get("display") if isinstance(score, dict) else attempt.get("text")
@@ -233,6 +239,7 @@ def _attempt_summary(attempt: dict) -> dict:
         "has_score": raw is not None or display is not None,
         "grading_pending": attempt.get("status") in {"NeedsGrading", "NeedsGradingAgain"},
         "exempt": attempt.get("exempt") is True,
+        "feedback": feedback.get_text("\n", strip=True),
     }
 
 
