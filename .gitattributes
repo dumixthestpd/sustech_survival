@@ -1,0 +1,3 @@
+# Shared offline bundle is copied byte-for-byte into native clients.
+# Preserve its exact bytes across Windows and Unix checkouts.
+src/sustech_survival/resources/emergency/* -text
