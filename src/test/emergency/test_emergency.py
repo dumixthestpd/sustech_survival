@@ -245,6 +245,16 @@ def test_two_decision_choking_keeps_cause_and_only_selected_breathing():
     care = next(p for p in emergency.reading("choking", language="zh")["flow"] if p["id"] == "care")
     choice = care["choices"][0]
     assert "尚未评估" in choice["append_incident"] and "异常" not in choice["append_incident"]
+    english = next(p for p in emergency.reading("choking")["flow"] if p["id"] == "care")["choices"][
+        0
+    ]
+    visit = emergency.advance(
+        "collapse#cpr", previous=emergency.advance("choking#care"), decision=english
+    )
+    assert visit["observation"] == english["append_incident"]
+    assert "unresponsive" in visit["observation"] and "; " in visit["observation"]
+    assert "floor/room" in emergency.reading("fire")["details_prompt"]
+    assert "responsiveness" not in emergency.reading("fire")["details_prompt"]
     sight = emergency.advance("snake_sighting#report", language="zh")
     sight["details"] = "右脚，十分钟前"
     call = next(

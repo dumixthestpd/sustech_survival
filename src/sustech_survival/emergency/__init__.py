@@ -282,8 +282,9 @@ def advance(
     if appended and identifier != "collapse" and not same:
         event = joined(prior_event, appended)
     observed = observed or page.get("incident", "")
+    prefix_cause = identifier == "collapse" and event != row["incident"]
     if observed:
-        incident = joined(event, observed) if identifier == "collapse" else observed
+        incident = joined(event, observed) if prefix_cause else observed
     elif appended:
         incident = joined(event, appended) if identifier == "collapse" else event
     else:
@@ -292,6 +293,7 @@ def advance(
         "target": target,
         "incident": incident,
         "event": event,
+        "observation": observed or appended or (previous.get("observation", "") if same else event),
         "details": (
             previous.get("details", "") if same or appended or decision.get("carry_details") else ""
         ),

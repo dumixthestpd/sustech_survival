@@ -708,9 +708,9 @@
       ],
       "urgent": "ambulance",
       "details_prompt": {
-        "zh": "说明：咬伤时间___、部位___；是否乏力、眼睑下垂、呼吸困难；蛇种不清也照常求救。",
-        "en": "Report time___ and body site___; weakness, drooping eyelids or trouble breathing. An unknown snake species must not delay help.",
-        "ru": "Report time___ and body site___; weakness, drooping eyelids or trouble breathing. An unknown snake species must not delay help."
+        "zh": "可补充：何时被咬、身体哪个部位、目前症状；蛇的外形只说安全观察到的信息。",
+        "en": "If known: time and site of the bite and current symptoms. Describe the snake only from safely observed information.",
+        "ru": "If known: time and site of the bite and current symptoms. Describe the snake only from safely observed information."
       },
       "steps": {
         "zh": [
@@ -819,9 +819,9 @@
       "also_in": [],
       "urgent": "campus_service",
       "details_prompt": {
-        "zh": "还可说明：人数、是否清醒/正常呼吸、何时开始；接线员会继续询问。",
-        "en": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher.",
-        "ru": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher."
+        "zh": "可补充：楼栋、楼层、蛇出现的位置和是否怀疑有人被咬。",
+        "en": "If known: building, floor, where the snake was seen and whether anyone may have been bitten.",
+        "ru": "If known: building, floor, where the snake was seen and whether anyone may have been bitten."
       },
       "steps": {
         "zh": [
@@ -1010,9 +1010,9 @@
       ],
       "urgent": "fire",
       "details_prompt": {
-        "zh": "还可说明：人数、是否清醒/正常呼吸、何时开始；接线员会继续询问。",
-        "en": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher.",
-        "ru": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher."
+        "zh": "可补充：楼栋或眼前地标、楼层/房间、是否有人被困、哪条路有烟火。",
+        "en": "If known: building or visible landmark, floor/room, who is trapped, and which route has smoke or fire.",
+        "ru": "If known: building or visible landmark, floor/room, who is trapped, and which route has smoke or fire."
       }
     },
     {
@@ -3365,9 +3365,9 @@
       "also_in": [],
       "urgent": "police",
       "details_prompt": {
-        "zh": "还可说明：人数、是否清醒/正常呼吸、何时开始；接线员会继续询问。",
-        "en": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher.",
-        "ru": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher."
+        "zh": "可补充：所在位置、威胁是否仍在发生、对方特征或已掌握的证据；受伤情况知道才说。",
+        "en": "If known: your location, whether the threat is ongoing, the person’s description or available evidence, and any injuries.",
+        "ru": "If known: your location, whether the threat is ongoing, the person’s description or available evidence, and any injuries."
       }
     },
     {
@@ -3463,9 +3463,9 @@
       "also_in": [],
       "urgent": "police",
       "details_prompt": {
-        "zh": "还可说明：人数、是否清醒/正常呼吸、何时开始；接线员会继续询问。",
-        "en": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher.",
-        "ru": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher."
+        "zh": "可补充：所在位置、威胁是否仍在发生、对方特征或已掌握的证据；受伤情况知道才说。",
+        "en": "If known: your location, whether the threat is ongoing, the person’s description or available evidence, and any injuries.",
+        "ru": "If known: your location, whether the threat is ongoing, the person’s description or available evidence, and any injuries."
       }
     },
     {
@@ -3581,9 +3581,9 @@
       ],
       "also_in": [],
       "details_prompt": {
-        "zh": "还可说明：人数、是否清醒/正常呼吸、何时开始；接线员会继续询问。",
-        "en": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher.",
-        "ru": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher."
+        "zh": "可补充：所在位置、受困人数、眼前危险和可通行的路线；不知道就说不知道。",
+        "en": "If known: location, people trapped, the visible hazard and accessible routes. Say when something is unknown.",
+        "ru": "If known: location, people trapped, the visible hazard and accessible routes. Say when something is unknown."
       }
     },
     {
@@ -3711,9 +3711,9 @@
       ],
       "also_in": [],
       "details_prompt": {
-        "zh": "还可说明：人数、是否清醒/正常呼吸、何时开始；接线员会继续询问。",
-        "en": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher.",
-        "ru": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher."
+        "zh": "可补充：所在位置、受困人数、眼前危险和可通行的路线；不知道就说不知道。",
+        "en": "If known: location, people trapped, the visible hazard and accessible routes. Say when something is unknown.",
+        "ru": "If known: location, people trapped, the visible hazard and accessible routes. Say when something is unknown."
       }
     },
     {
@@ -3876,9 +3876,9 @@
       "also_in": [],
       "urgent": "campus_service",
       "details_prompt": {
-        "zh": "还可说明：人数、是否清醒/正常呼吸、何时开始；接线员会继续询问。",
-        "en": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher.",
-        "ru": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher."
+        "zh": "可补充：宿舍楼栋、楼层、房间、故障和受影响范围，是否出现烟火或有人受伤。",
+        "en": "If known: dorm building, floor, room, fault, affected area and whether there is smoke, fire or injury.",
+        "ru": "If known: dorm building, floor, room, fault, affected area and whether there is smoke, fire or injury."
       },
       "steps": {
         "zh": [
@@ -3970,9 +3970,9 @@
       "also_in": [],
       "urgent": "fire",
       "details_prompt": {
-        "zh": "还可说明：人数、是否清醒/正常呼吸、何时开始；接线员会继续询问。",
-        "en": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher.",
-        "ru": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher."
+        "zh": "可补充：楼栋、电梯编号、被困人数、是否有人严重不适。",
+        "en": "If known: building, lift identification, number trapped and whether anyone is seriously unwell.",
+        "ru": "If known: building, lift identification, number trapped and whether anyone is seriously unwell."
       },
       "steps": {
         "zh": [
@@ -4114,9 +4114,9 @@
       "resources": [],
       "also_in": [],
       "details_prompt": {
-        "zh": "还可说明：人数、是否清醒/正常呼吸、何时开始；接线员会继续询问。",
-        "en": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher.",
-        "ru": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher."
+        "zh": "可补充：楼栋、实验室房间、危险物名称（不知道就说不知道）、烟火/泄漏和人员受伤或吸入不适。",
+        "en": "If known: building, lab room, hazard name, fire/leak and any injury or illness after inhalation. Say when a chemical is unknown.",
+        "ru": "If known: building, lab room, hazard name, fire/leak and any injury or illness after inhalation. Say when a chemical is unknown."
       },
       "steps": {
         "zh": [
@@ -4204,9 +4204,9 @@
       "resources": [],
       "also_in": [],
       "details_prompt": {
-        "zh": "还可说明：人数、是否清醒/正常呼吸、何时开始；接线员会继续询问。",
-        "en": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher.",
-        "ru": "Also describe the number affected, responsiveness/breathing and start time. Answer the dispatcher."
+        "zh": "可补充：所在位置、受困人数、眼前危险和可通行的路线；不知道就说不知道。",
+        "en": "If known: location, people trapped, the visible hazard and accessible routes. Say when something is unknown.",
+        "ru": "If known: location, people trapped, the visible hazard and accessible routes. Say when something is unknown."
       },
       "steps": {
         "zh": [
