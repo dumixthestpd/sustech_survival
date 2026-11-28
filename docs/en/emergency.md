@@ -5,6 +5,15 @@ mainland China. Categories are first aid, fire, police and natural disasters. Ea
 three short steps, phone contacts, source records and optional AED/first-aid map resources.
 The module performs no authentication, network requests, calls or location lookup.
 
+The additional reading graph covers29 situations and19 handbook topics, including distinct snake
+sighting/bite and dorm/facility paths. `emergency.reading("snake_bite", language="en")` returns pages
+and exact decision destinations; `emergency.speech("snake_bite", "ambulance", place="Building A")`
+returns a speakable report. Unknown location remains explicitly unknown. The CLI exposes the
+actual flow with `sustech emergency show snake_bite --reading -l en`. New pages are Chinese/English;
+missing Russian prose falls back to English. Graph validation checks edges, roles, resources,
+speech placeholders and coverage references. Dorm scenarios cross-list urgent fire/medical paths;
+campus/property coordination never replaces urgent120/119/110 dispatch.
+
 ```python
 from sustech_survival import emergency
 
@@ -35,3 +44,10 @@ current device locations, accessibility or supplies. Source revision and SHA256 
 The dataset/maps are CC BY-SA 4.0, attributed in `resources/emergency/NOTICE.md`; application code
 keeps its own license. Native clients should preserve this metadata and keep instructions available
 offline. Device actions and location permission/state belong to the native platform, not this module.
+
+The graph has88 reading pages. `calls` supplies condition-labelled handoffs, and `choices` requires
+explicit confirmation of changed outcomes. `advance(target, previous=visit, decision=choice)` resolves
+the next report context, preserving the cause and supplied details when someone deteriorates. Keep
+prior visits for exact Back. Pass `page="shelter"` or `observation=visit["incident"]` to `speech` for
+observed reports. Every120/119/110 named on a page must have a reachable action. Campus coordination
+is delegated to a bystander on another phone while the emergency service remains primary.
