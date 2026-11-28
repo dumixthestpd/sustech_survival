@@ -4294,32 +4294,32 @@
       "ru": "Остальные обстоятельства уточняю."
     },
     "ambulance": {
-      "zh": "{location}\n这里{incident}。{details}\n请派救护车，并指导我现在怎么做。",
+      "zh": "{location}\n{incident}。{details}\n请派救护车，并指导我现在怎么做。",
       "en": "{location}\n{incident}. {details}\nPlease send an ambulance and guide me through what to do now.",
       "ru": "{location}\n{incident}. {details}\nPlease send an ambulance and guide me through what to do now."
     },
     "fire": {
-      "zh": "{location}\n这里{incident}。{details}\n请安排消防救援。我会说明楼层、人员被困情况和入口。",
+      "zh": "{location}\n{incident}。{details}\n请安排消防救援。我会说明楼层、人员被困情况和入口。",
       "en": "{location}\n{incident}. {details}\nPlease arrange fire/rescue assistance. I will describe the floor, anyone trapped and the entrance.",
       "ru": "{location}\n{incident}. {details}\nPlease arrange fire/rescue assistance. I will describe the floor, anyone trapped and the entrance."
     },
     "police": {
-      "zh": "{location}\n这里{incident}。{details}\n我要报警，请告诉我现在怎样保证安全。",
+      "zh": "{location}\n{incident}。{details}\n我要报警，请告诉我现在怎样保证安全。",
       "en": "{location}\n{incident}. {details}\nI need police assistance. Please tell me how to stay safe now.",
       "ru": "{location}\n{incident}. {details}\nI need police assistance. Please tell me how to stay safe now."
     },
     "security": {
-      "zh": "{location}\n这里{incident}。{details}\n请协助处理现场安全和救援通道。",
+      "zh": "{location}\n{incident}。{details}\n请协助处理现场安全和救援通道。",
       "en": "{location}\n{incident}. {details}\nPlease help with scene safety and responder access.",
       "ru": "{location}\n{incident}. {details}\nPlease help with scene safety and responder access."
     },
     "campus_dispatch": {
-      "zh": "{location}\n这里{incident}。{details}\n需要校内现场协助，请协助联络值班人员并接应医护。",
+      "zh": "{location}\n{incident}。{details}\n需要校内现场协助，请协助联络值班人员并接应医护。",
       "en": "{location}\n{incident}. {details}\nWe need campus assistance contacting duty staff and guiding medical responders.",
       "ru": "{location}\n{incident}. {details}\nWe need campus assistance contacting duty staff and guiding medical responders."
     },
     "campus_service": {
-      "zh": "{location}\n这里{incident}。{details}\n请联系负责这栋楼的物业或宿管，告诉我怎样处理。",
+      "zh": "{location}\n{incident}。{details}\n请联系负责这栋楼的物业或宿管，告诉我怎样处理。",
       "en": "{location}\n{incident}. {details}\nPlease contact the building property or dorm duty staff and tell me what to do.",
       "ru": "{location}\n{incident}. {details}\nPlease contact the building property or dorm duty staff and tell me what to do."
     },
