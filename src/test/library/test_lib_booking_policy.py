@@ -89,6 +89,16 @@ class TestValidateAgainstPolicy:
         # At exactly 2 days = OK
         assert all(w.severity != "error" for w in warnings)
 
+    def test_advance_2_calendar_days_later_hour_ok(self):
+        warnings = validate_against_policy(
+            dev_id=14,
+            begin=datetime(2026, 7, 3, 16, 0),
+            end=datetime(2026, 7, 3, 18, 0),
+            member_kind=1, resv_member=None,
+            dev_name="C106（1-3人）", now=datetime(2026, 7, 1, 11, 11),
+        )
+        assert all(w.severity != "error" for w in warnings)
+
     def test_advance_3_days_errors(self):
         warnings = validate_against_policy(
             dev_id=13, begin=self.NOW + timedelta(days=3),

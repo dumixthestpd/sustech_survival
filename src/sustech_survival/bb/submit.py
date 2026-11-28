@@ -110,7 +110,11 @@ _NONCE_FIELD = "blackboard.platform.security.NonceUtil.nonce"
 # Editor field names BB uses for text/comments. The fetched form decides
 # which one is present (rule R5); the order below is the preference list.
 _TEXT_EDITOR_CANDIDATES = ("studentSubmission.text",)
-_COMMENT_EDITOR_CANDIDATES = ("student_comments", "studentComments.text")
+_COMMENT_EDITOR_CANDIDATES = (
+    "student_comments",
+    "studentComments.text",
+    "student_commentstext",
+)
 
 # Sensitive query-string keys we strip from any upstream URL we echo back.
 # Credentials / nonces / cookies must never appear in user-visible errors.
@@ -696,6 +700,7 @@ def submit_assignment_rest(
     dry_run: bool = False,
     skip_dedup: bool = False,
     reviewed_sha256: Optional[str] = None,
+    text: Optional[str] = None,
     comment: Optional[str] = None,
 ):
     """REST-based BB submission. End-to-end working as of 2026-06-08.
@@ -816,10 +821,17 @@ def submit_assignment_rest(
                 submissionPostSent=False,
             )
         form_data = dict(form_info["form_data"])
+        text_fields = set(form_info.get("text_field_names", ()))
+        if text:
+            text_field = _pick_editor_field(text_fields, _TEXT_EDITOR_CANDIDATES)
+            if not text_field:
+                raise SubmissionFormError(
+                    "BB upload form did not expose a text submission editor field",
+                    stage="prepare_form", code="BLACKBOARD_TEXT_FIELD_MISSING",
+                )
+            form_data[text_field] = _escape_for_bb_editor(text)
         if comment:
-            field = _pick_editor_field(
-                set(form_info.get("text_field_names", ())), _COMMENT_EDITOR_CANDIDATES,
-            )
+            field = _pick_editor_field(text_fields, _COMMENT_EDITOR_CANDIDATES)
             if not field:
                 raise SubmissionFormError(
                     "BB upload form did not expose a comment editor field",
@@ -1311,7 +1323,7 @@ def _resolve_course_for(content_id: str, course_id: Optional[str]) -> str:
 
 
 def preview_submission(content_id, file_path, course_id=None, comment=None,
-                       submitted_name=None) -> dict:
+                       submitted_name=None, text=None) -> dict:
     """Describe exactly what :func:`apply_submission` would upload.
 
     Never POSTs and never uploads. Verifies the assignment target, counts the
@@ -1333,16 +1345,25 @@ def preview_submission(content_id, file_path, course_id=None, comment=None,
     attempt_count = _safe_initial_attempts_count(
         target["course_id"], target.get("column_id"))
 
+    text_field = None
     comment_field = None
-    if comment:
+    if text or comment:
         form_info = _get_upload_form(target["course_id"], target["content_id"])
         text_fields = set(form_info.get("text_field_names", ()))
-        comment_field = _pick_editor_field(text_fields, _COMMENT_EDITOR_CANDIDATES)
-        if not comment_field:
-            raise SubmissionFormError(
-                "the upload form exposes no comment editor field — drop "
-                "--comment, or write the comment on Blackboard"
-            )
+        if text:
+            text_field = _pick_editor_field(text_fields, _TEXT_EDITOR_CANDIDATES)
+            if not text_field:
+                raise SubmissionFormError(
+                    "the upload form exposes no text submission editor field — drop "
+                    "--text, or write the text on Blackboard"
+                )
+        if comment:
+            comment_field = _pick_editor_field(text_fields, _COMMENT_EDITOR_CANDIDATES)
+            if not comment_field:
+                raise SubmissionFormError(
+                    "the upload form exposes no comment editor field — drop "
+                    "--comment, or write the comment on Blackboard"
+                )
 
     return {
         "action": ("create a new attempt" if attempt_count == 0
@@ -1357,6 +1378,8 @@ def preview_submission(content_id, file_path, course_id=None, comment=None,
         "file_name": submitted_name or path.name,
         "size_bytes": path.stat().st_size,
         "sha256": sha256_of_file(path),
+        "text": text or None,
+        "text_field": text_field,
         "comment": comment or None,
         "comment_field": comment_field,
         "will_post": False,
@@ -1365,7 +1388,7 @@ def preview_submission(content_id, file_path, course_id=None, comment=None,
 
 def apply_submission(content_id, file_path, course_id=None, submitted_name=None,
                      expected_sha256=None, expected_size=None, confirm=False,
-                     comment=None):
+                     comment=None, text=None):
     """Submit for real — only for bytes the caller reviewed.
 
     Requires ``confirm=True`` and the ``expected_sha256`` reported by
@@ -1408,6 +1431,7 @@ def apply_submission(content_id, file_path, course_id=None, submitted_name=None,
         str(path),
         name_override=submitted_name,
         reviewed_sha256=reviewed,
+        text=text,
         comment=comment,
     )
     return result
