@@ -51,3 +51,7 @@ the next report context, preserving the cause and supplied details when someone 
 prior visits for exact Back. Pass `page="shelter"` or `observation=visit["incident"]` to `speech` for
 observed reports. Every120/119/110 named on a page must have a reachable action. Campus coordination
 is delegated to a bystander on another phone while the emergency service remains primary.
+
+`map_html("aed")` renders the original offline image with validated masks over obsolete printed
+phone blocks. The JPEG/hash and attribution stay unchanged; clients expose one-thumb zoom and
+retain historical equipment status.

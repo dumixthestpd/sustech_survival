@@ -77,6 +77,17 @@ def test_packaged_maps_match_recorded_source_bytes():
             assert hashlib.sha256(content).hexdigest() == resource["sha256"]
 
 
+def test_map_display_hides_historical_phones_without_changing_assets():
+    for identifier in ("aed", "first_aid"):
+        html = emergency.map_html(identifier)
+        assert "historical-phone-mask" in html and "position:absolute" in html
+        assert "<script" not in html and "https:" not in html
+    data = emergency.catalog()
+    data["resources"][0]["hidden_regions"] = [[0, 0, 9999, 9999]]
+    with pytest.raises(ValueError, match="historical map mask"):
+        emergency.validate_catalog(data)
+
+
 def test_cli_reads_actual_steps_and_invalid_id_fails():
     runner = CliRunner()
     result = runner.invoke(emergency_cmd, ["show", "earthquake", "--language", "zh", "--json"])

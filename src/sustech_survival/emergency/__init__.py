@@ -60,6 +60,11 @@ def validate_catalog(data: dict[str, Any]) -> None:
                 raise ValueError("Invalid emergency phone number")
             if key == "resources" and row.get("asset") not in (None, *ASSETS[1:]):
                 raise ValueError("Unknown emergency map asset")
+            if key == "resources" and row.get("hidden_regions"):
+                width, height = row["image_size"]
+                for left, top, right, bottom in row["hidden_regions"]:
+                    if not (0 <= left < right <= width and 0 <= top < bottom <= height):
+                        raise ValueError("Invalid historical map mask")
             if key == "categories" and row.get("default") not in groups["situations"]:
                 raise ValueError("Missing default emergency guide")
             if key == "situations":
@@ -155,6 +160,22 @@ def catalog() -> dict[str, Any]:
     data = json.loads(asset_bytes("catalog.json"))
     validate_catalog(data)
     return data
+
+
+def map_html(identifier: str) -> str:
+    """Render an attributed original map while hiding obsolete printed phone blocks."""
+    row = next((r for r in catalog()["resources"] if r["id"] == identifier), None)
+    if row is None or not row.get("asset"):
+        raise ValueError("Unknown emergency map")
+    width, height = row["image_size"]
+    masks = "".join(
+        f'<div class="historical-phone-mask" style="position:absolute;left:{left/width*100:.4f}%;top:{top/height*100:.4f}%;width:{(right-left)/width*100:.4f}%;height:{(bottom-top)/height*100:.4f}%;background:white"></div>'
+        for left, top, right, bottom in row.get("hidden_regions", [])
+    )
+    return (
+        '<html><head><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=8,user-scalable=yes"></head>'
+        f'<body style="margin:0"><div style="position:relative"><img alt="Historical campus emergency map" src="{row["asset"]}" style="display:block;width:100%;height:auto">{masks}</div></body></html>'
+    )
 
 
 def _text(value: dict[str, str], language: str) -> str:

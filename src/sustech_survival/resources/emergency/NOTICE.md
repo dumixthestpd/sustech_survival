@@ -19,3 +19,7 @@ The emergency page's recorded update is 2022-11-19; the rescue manual is dated 2
 Known publication dates and collection verification dates are distinct.
 
 This separate data license does not change the application/package code license.
+
+The reading display masks obsolete printed phone blocks using the catalog image coordinates; the
+source JPEGs and their hashes remain unchanged. Map geometry, logos, author credits and attribution
+remain visible. Current call actions come from the source-attributed contact catalog, not the poster.

@@ -294,7 +294,19 @@
         "online"
       ],
       "historical": true,
-      "sha256": "63275c7164b2181a798bb822c614517b5df2d1f4b18a3e77c743aa14ad74407b"
+      "sha256": "63275c7164b2181a798bb822c614517b5df2d1f4b18a3e77c743aa14ad74407b",
+      "image_size": [
+        1600,
+        1800
+      ],
+      "hidden_regions": [
+        [
+          5,
+          1150,
+          380,
+          1430
+        ]
+      ]
     },
     {
       "id": "first_aid",
@@ -308,7 +320,19 @@
         "online"
       ],
       "historical": true,
-      "sha256": "52f3490c1917ca7521f417224e8b11918200f0ec601617bac348046226af3959"
+      "sha256": "52f3490c1917ca7521f417224e8b11918200f0ec601617bac348046226af3959",
+      "image_size": [
+        1600,
+        1800
+      ],
+      "hidden_regions": [
+        [
+          1100,
+          1115,
+          1595,
+          1395
+        ]
+      ]
     },
     {
       "id": "manual",
@@ -444,9 +468,9 @@
             "ru": "Adult: start chest compressions"
           },
           "body": {
-            "zh": "这是成人的按压方法。患者无反应且没有正常呼吸，或你判断不清时，听120免提指导。成人仰卧坚实平面，双手叠放胸口正中、手臂伸直，按压100—120次/分、深5—6厘米，每次回弹后继续。儿童、婴儿或年龄不确定：立即告诉120，按接线员的年龄对应指引施救。",
-            "en": "These are adult instructions. For an unresponsive person who is not breathing normally, or if unsure, follow 120 on speakerphone. For an adult on a firm surface, place both hands in the centre of the chest, arms straight; press 100–120 times/minute, 5–6 cm deep, allowing recoil. For a child, infant or uncertain age, tell 120 immediately and follow age-specific dispatcher guidance.",
-            "ru": "These are adult instructions. For an unresponsive person who is not breathing normally, or if unsure, follow 120 on speakerphone. For an adult on a firm surface, place both hands in the centre of the chest, arms straight; press 100–120 times/minute, 5–6 cm deep, allowing recoil. For a child, infant or uncertain age, tell 120 immediately and follow age-specific dispatcher guidance."
+            "zh": "无反应且没有正常呼吸，或判断不清：听120免提指导。\n成人仰卧坚实平面，双手叠放胸口正中、手臂伸直。\n100—120次/分，深5—6厘米，每次让胸廓回弹。\n儿童、婴儿或年龄不确定：选上方入口，听120指导。",
+            "en": "Unresponsive and not breathing normally, or unsure: follow120 on speakerphone.\nAdult on a firm surface: both hands in the centre of the chest, arms straight.\n100–120 presses/minute, 5–6 cm deep, allowing chest recoil.\nChild, infant or uncertain age: use the option above and follow120.",
+            "ru": "Unresponsive and not breathing normally, or unsure: follow120 on speakerphone.\nAdult on a firm surface: both hands in the centre of the chest, arms straight.\n100–120 presses/minute, 5–6 cm deep, allowing chest recoil.\nChild, infant or uncertain age: use the option above and follow120."
           },
           "call": "ambulance",
           "next": "collapse#aed",
@@ -459,7 +483,8 @@
               },
               "target": "collapse#age"
             }
-          ]
+          ],
+          "choices_first": true
         },
         {
           "id": "breathing",
@@ -4299,9 +4324,9 @@
       "ru": "{location}\n{incident}. {details}\nPlease send an ambulance and guide me through what to do now."
     },
     "fire": {
-      "zh": "{location}\n{incident}。{details}\n请安排消防救援。我会说明楼层、人员被困情况和入口。",
-      "en": "{location}\n{incident}. {details}\nPlease arrange fire/rescue assistance. I will describe the floor, anyone trapped and the entrance.",
-      "ru": "{location}\n{incident}. {details}\nPlease arrange fire/rescue assistance. I will describe the floor, anyone trapped and the entrance."
+      "zh": "{location}\n{incident}。{details}\n请派消防救援。",
+      "en": "{location}\n{incident}. {details}\nPlease send fire/rescue assistance.",
+      "ru": "{location}\n{incident}. {details}\nPlease send fire/rescue assistance."
     },
     "police": {
       "zh": "{location}\n{incident}。{details}\n我要报警，请告诉我现在怎样保证安全。",
