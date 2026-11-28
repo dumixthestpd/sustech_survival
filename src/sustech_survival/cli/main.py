@@ -1486,6 +1486,8 @@ def build_cli() -> click.Group:
     cli.add_command(papers_cmd)
     cli.add_command(wifi_cmd)
     cli.add_command(lib_cmd)
+    from ..emergency.cli import emergency_cmd
+    cli.add_command(emergency_cmd)
     # Lazy-import: the mirror module pulls in `requests`/`webbrowser`
     # transitively. Defer until first use so `sustech --help` stays fast.
     from ..mirror.cli import mirror_cmd as _mirror_cmd

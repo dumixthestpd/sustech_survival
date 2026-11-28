@@ -20,6 +20,9 @@ By connecting the services at the code level, we simplify the campus systems, of
 
 ## Features
 
+- **Offline emergency guides** (`emergency`) — first aid, fire, police and disasters, with
+  three-step instructions and source-attributed phone/map resources. See [the API and CLI](docs/en/emergency.md).
+
 ### Campus systems
 
 - **Blackboard Learn** (`bb`)

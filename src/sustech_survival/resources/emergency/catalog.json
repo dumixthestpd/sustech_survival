@@ -1,0 +1,711 @@
+{
+  "schema": 1,
+  "checked_on": "2026-11-28",
+  "region": "CN-Shenzhen-SUSTech",
+  "license": "CC-BY-SA-4.0",
+  "attribution": "Adapted from SUSTech Online (sustech-cra/sustech-online-ng), SUSTech Emergency Rescue Team and the official sources listed below. Maps are unmodified. This emergency dataset and its adaptations are CC BY-SA 4.0; application code has its own license.",
+  "sources": [
+    {
+      "id": "online",
+      "title": "SUSTech Online · 应急处理",
+      "url": "https://sustech.online/emergency/",
+      "kind": "community",
+      "updated": "2022-11-19"
+    },
+    {
+      "id": "manual",
+      "title": "南方科技大学应急手册 · 应急救援队",
+      "url": "https://mirrors.sustech.edu.cn/git/sustech-online/sustech-online-ng/-/raw/master/docs/emergency/应急手册Emergency_manual2020.pdf",
+      "kind": "community",
+      "updated": "2020-08-01"
+    },
+    {
+      "id": "campus",
+      "title": "SUSTech · Official contacts",
+      "url": "https://www.sustech.edu.cn/en/contact_us.html",
+      "kind": "official"
+    },
+    {
+      "id": "campus_services",
+      "title": "南方科技大学研究生安全应急实施细则 · 附2",
+      "url": "https://ess.sustech.edu.cn/attached/file/20181120/20181120144558_31353.pdf",
+      "kind": "official",
+      "updated": "2018-11-20"
+    },
+    {
+      "id": "call120",
+      "title": "北京市卫生健康委员会 · 正确拨打120",
+      "url": "https://www.beijing.gov.cn/fuwu/bmfw/sy/jrts/202607/t20260713_4759730.html",
+      "kind": "official",
+      "updated": "2026-07-13"
+    },
+    {
+      "id": "cpr",
+      "title": "深圳市卫生健康委员会 · 2026年第2期宣传栏",
+      "url": "https://wjw.sz.gov.cn/attachment/1/1721/1721000/12830436.pdf",
+      "kind": "official",
+      "updated": "2026"
+    },
+    {
+      "id": "fire",
+      "title": "国家卫生健康委员会 · 中国公民健康素养（2024年版）第64条",
+      "url": "https://www.nhc.gov.cn/wjw/yjzj/202404/c30d31cb877749ce94ce23d2c55ad973/files/1733220375762_77083.pdf",
+      "kind": "official",
+      "updated": "2024"
+    },
+    {
+      "id": "electric",
+      "title": "深圳市公安局 · 发生触电事故怎么办",
+      "url": "https://ga.sz.gov.cn/gkmlpt/content/9/9444/post_9444845.html",
+      "kind": "official"
+    },
+    {
+      "id": "heat",
+      "title": "北京急救中心 · 中暑急救",
+      "url": "https://www.120beijing.cn/content/15961?channelId=201",
+      "kind": "official",
+      "updated": "2026"
+    },
+    {
+      "id": "earthquake",
+      "title": "深圳市应急管理局 · 地震预警信息公众使用指引",
+      "url": "https://yjgl.sz.gov.cn/zwgk/xxgkml/qt/tzgg/content/post_12507372.html",
+      "kind": "official",
+      "updated": "2025"
+    },
+    {
+      "id": "storm",
+      "title": "深圳市应急管理局 · 龙舟水避险指南",
+      "url": "https://yjgl.sz.gov.cn/gkmlpt/content/12/12848/post_12848721.html",
+      "kind": "official",
+      "updated": "2026"
+    },
+    {
+      "id": "storm_rules",
+      "title": "深圳市水务局 · 台风暴雨灾害公众防御指引",
+      "url": "https://swj.sz.gov.cn/xxgk/zfxxgkml/lsgd/yjgl/content/post_2922106.html",
+      "kind": "official"
+    }
+  ],
+  "contacts": [
+    {
+      "id": "ambulance",
+      "phone": "120",
+      "name": {
+        "en": "Ambulance",
+        "zh": "医疗急救",
+        "ru": "Скорая помощь"
+      },
+      "sources": [
+        "call120",
+        "online"
+      ]
+    },
+    {
+      "id": "police",
+      "phone": "110",
+      "name": {
+        "en": "Police",
+        "zh": "公安报警",
+        "ru": "Полиция"
+      },
+      "sources": [
+        "campus_services",
+        "online"
+      ]
+    },
+    {
+      "id": "fire",
+      "phone": "119",
+      "name": {
+        "en": "Fire & rescue",
+        "zh": "火警救援",
+        "ru": "Пожарная служба"
+      },
+      "sources": [
+        "fire",
+        "campus_services"
+      ]
+    },
+    {
+      "id": "security",
+      "phone": "075588010110",
+      "name": {
+        "en": "Campus security",
+        "zh": "校园安保",
+        "ru": "Охрана кампуса"
+      },
+      "sources": [
+        "campus"
+      ]
+    },
+    {
+      "id": "campus_service",
+      "phone": "075588010123",
+      "name": {
+        "en": "Campus service desk",
+        "zh": "校内客服",
+        "ru": "Служба кампуса"
+      },
+      "sources": [
+        "online",
+        "campus_services"
+      ]
+    },
+    {
+      "id": "campus_medical",
+      "phone": "075588010120",
+      "name": {
+        "en": "Campus medical centre",
+        "zh": "校内医疗中心",
+        "ru": "Медцентр кампуса"
+      },
+      "sources": [
+        "online",
+        "campus_services"
+      ]
+    }
+  ],
+  "resources": [
+    {
+      "id": "aed",
+      "title": {
+        "en": "Campus AED map",
+        "zh": "校内 AED 分布图",
+        "ru": "Карта AED кампуса"
+      },
+      "asset": "aed-map.jpg",
+      "sources": [
+        "online"
+      ],
+      "historical": true,
+      "sha256": "63275c7164b2181a798bb822c614517b5df2d1f4b18a3e77c743aa14ad74407b"
+    },
+    {
+      "id": "first_aid",
+      "title": {
+        "en": "First-aid kit map",
+        "zh": "校内急救箱分布图",
+        "ru": "Карта аптечек"
+      },
+      "asset": "first-aid-map.jpg",
+      "sources": [
+        "online"
+      ],
+      "historical": true,
+      "sha256": "52f3490c1917ca7521f417224e8b11918200f0ec601617bac348046226af3959"
+    },
+    {
+      "id": "manual",
+      "title": {
+        "en": "Full emergency manual",
+        "zh": "完整应急手册",
+        "ru": "Полное руководство"
+      },
+      "url": "https://mirrors.sustech.edu.cn/git/sustech-online/sustech-online-ng/-/raw/master/docs/emergency/应急手册Emergency_manual2020.pdf",
+      "sources": [
+        "manual"
+      ]
+    },
+    {
+      "id": "medical_guide",
+      "title": {
+        "en": "Medical care guide",
+        "zh": "就医指南",
+        "ru": "Медицинская помощь"
+      },
+      "url": "https://sustech.online/service/medical-treatment/",
+      "sources": [
+        "online"
+      ]
+    }
+  ],
+  "situations": [
+    {
+      "id": "collapse",
+      "title": {
+        "en": "Unresponsive person",
+        "zh": "无反应或呼吸异常",
+        "ru": "Человек без сознания"
+      },
+      "summary": {
+        "en": "Call 120 · CPR · AED",
+        "zh": "120、心肺复苏、AED",
+        "ru": "120 · СЛР · AED"
+      },
+      "steps": {
+        "en": [
+          "Check scene safety, responsiveness and normal breathing. Shout for help.",
+          "Call 120 on speaker. Ask someone else to fetch an AED and guide the ambulance.",
+          "If unresponsive and not breathing normally, begin CPR following the dispatcher. Switch on the AED and follow its voice prompts."
+        ],
+        "zh": [
+          "确认现场安全，检查反应和正常呼吸，大声呼救。",
+          "拨打120并开免提；请旁人取AED、接应救护车。",
+          "无反应且无正常呼吸时，按120指导立即心肺复苏；开启AED，按语音操作。"
+        ],
+        "ru": [
+          "Убедиться в безопасности, проверить реакцию и нормальное дыхание. Позвать на помощь.",
+          "Набрать 120, включить громкую связь. Попросить принести AED и встретить скорую.",
+          "При отсутствии реакции и нормального дыхания начать СЛР по указаниям диспетчера. Включить AED и выполнять голосовые команды."
+        ]
+      },
+      "contacts": [
+        "ambulance",
+        "security",
+        "campus_service"
+      ],
+      "resources": [
+        "aed",
+        "manual"
+      ],
+      "sources": [
+        "cpr",
+        "call120",
+        "online"
+      ],
+      "category": "aid"
+    },
+    {
+      "id": "medical",
+      "title": {
+        "en": "Serious illness or injury",
+        "zh": "突发重症或严重受伤",
+        "ru": "Тяжёлая болезнь или травма"
+      },
+      "summary": {
+        "en": "Chest pain, breathing difficulty, major bleeding",
+        "zh": "胸痛、呼吸困难、大量出血",
+        "ru": "Боль в груди, удушье, кровотечение"
+      },
+      "steps": {
+        "en": [
+          "For severe symptoms or injury, call 120 immediately. Do not wait for a campus callback.",
+          "State the building, floor, room or entrance, symptoms and number of people affected.",
+          "Follow the dispatcher, keep the phone reachable and ask someone to meet the ambulance. Campus security can assist."
+        ],
+        "zh": [
+          "严重不适或受伤，立即拨打120，不等待校内电话回拨。",
+          "说清楼栋、楼层、房间或入口，以及症状和受伤人数。",
+          "按调度员指导处理，保持电话畅通；请旁人接应救护车、联系校园安保。"
+        ],
+        "ru": [
+          "При тяжёлом состоянии или травме сразу звонить 120, не ожидая ответа служб кампуса.",
+          "Сообщить корпус, этаж, комнату или вход, симптомы и число пострадавших.",
+          "Следовать указаниям диспетчера, оставаться на связи. Попросить встретить скорую и связаться с охраной."
+        ]
+      },
+      "contacts": [
+        "ambulance",
+        "security"
+      ],
+      "resources": [
+        "manual"
+      ],
+      "sources": [
+        "call120",
+        "online"
+      ],
+      "category": "aid"
+    },
+    {
+      "id": "fire",
+      "title": {
+        "en": "Fire or smoke",
+        "zh": "火灾或浓烟",
+        "ru": "Пожар или дым"
+      },
+      "summary": {
+        "en": "119 · Safe exit or shelter",
+        "zh": "119、安全撤离或避烟待援",
+        "ru": "119 · Выход или укрытие"
+      },
+      "steps": {
+        "en": [
+          "Do not enter smoke. If the exit is blocked, close the door, block smoke gaps and signal from a safe window.",
+          "If the route is safe, leave by stairs. Do not use lifts or return for belongings.",
+          "Call 119. State the building, floor, fire location and anyone trapped. Ask others to notify campus security."
+        ],
+        "zh": [
+          "不穿越浓烟。出口被烟火封住时，关门堵缝，在安全窗口示警。",
+          "通道安全时走楼梯撤离；不乘电梯，不返回取物。",
+          "拨打119，说明楼栋、楼层、起火点和被困人数；请旁人通知校园安保。"
+        ],
+        "ru": [
+          "Не входить в дым. Если выход перекрыт, закрыть дверь, заделать щели и подавать сигналы из безопасного окна.",
+          "Если путь безопасен, выйти по лестнице. Не пользоваться лифтом и не возвращаться за вещами.",
+          "Позвонить 119. Указать корпус, этаж, очаг пожара и людей внутри. Попросить уведомить охрану."
+        ]
+      },
+      "contacts": [
+        "fire",
+        "security",
+        "ambulance"
+      ],
+      "resources": [
+        "manual"
+      ],
+      "sources": [
+        "fire",
+        "campus"
+      ],
+      "category": "fire"
+    },
+    {
+      "id": "threat",
+      "title": {
+        "en": "Personal danger",
+        "zh": "人身威胁或暴力",
+        "ru": "Угроза безопасности"
+      },
+      "summary": {
+        "en": "Move to safety · Call 110",
+        "zh": "先脱离危险，再报警求助",
+        "ru": "В безопасное место · 110"
+      },
+      "steps": {
+        "en": [
+          "Move away from danger to a safe, staffed place if possible. Avoid confrontation.",
+          "Call 110. State the exact location and the immediate threat; follow police instructions.",
+          "Ask a nearby person to contact campus security. If anyone is seriously injured, also call 120."
+        ],
+        "zh": [
+          "能安全离开时，先到有人值守的安全地点，避免正面冲突。",
+          "拨打110，说清位置和正在发生的危险，按接警员指示行动。",
+          "请旁人联系校园安保；有人严重受伤时，同时拨打120。"
+        ],
+        "ru": [
+          "Если возможно, уйти в безопасное место с персоналом. Избегать конфликта.",
+          "Позвонить 110, сообщить точное место и характер угрозы. Следовать указаниям полиции.",
+          "Попросить связаться с охраной кампуса. При тяжёлых травмах также звонить 120."
+        ]
+      },
+      "contacts": [
+        "police",
+        "security",
+        "ambulance"
+      ],
+      "resources": [],
+      "sources": [
+        "campus_services",
+        "campus",
+        "call120"
+      ],
+      "category": "police"
+    },
+    {
+      "id": "electric",
+      "title": {
+        "en": "Electric shock",
+        "zh": "触电或带电险情",
+        "ru": "Удар током"
+      },
+      "summary": {
+        "en": "Disconnect safely · Do not touch",
+        "zh": "先断电，勿直接接触伤者",
+        "ru": "Отключить ток · Не касаться"
+      },
+      "steps": {
+        "en": [
+          "Disconnect power only if safe. Do not touch the person or wet objects while power may be live.",
+          "Call 120. Keep away from high-voltage equipment; ask 119 and campus security for professional rescue.",
+          "Once safe, check responsiveness and breathing. Follow 120 instructions; ask someone to fetch an AED if needed."
+        ],
+        "zh": [
+          "确保自身安全时切断电源；未断电前，不接触伤者或潮湿物体。",
+          "拨打120；远离高压设备，联系119和校园安保处理险情。",
+          "确认安全后检查反应和呼吸，按120指导施救，必要时请旁人取AED。"
+        ],
+        "ru": [
+          "Отключить питание только при безопасности. Не касаться пострадавшего и мокрых предметов под напряжением.",
+          "Позвонить 120. Держаться подальше от высокого напряжения; вызвать спасателей 119 и охрану.",
+          "После устранения опасности проверить реакцию и дыхание. Следовать указаниям 120, при необходимости попросить принести AED."
+        ]
+      },
+      "contacts": [
+        "ambulance",
+        "fire",
+        "security"
+      ],
+      "resources": [
+        "aed",
+        "manual"
+      ],
+      "sources": [
+        "electric",
+        "cpr",
+        "call120"
+      ],
+      "category": "aid"
+    },
+    {
+      "id": "heat",
+      "title": {
+        "en": "Heat illness",
+        "zh": "中暑或高温不适",
+        "ru": "Перегрев"
+      },
+      "summary": {
+        "en": "Shade, cooling, observe consciousness",
+        "zh": "转移降温，留意意识变化",
+        "ru": "Тень, охлаждение, сознание"
+      },
+      "steps": {
+        "en": [
+          "Stop activity and move to a cool, ventilated place. Cool the body with wet cloths.",
+          "Only offer small sips if fully alert and able to swallow. Do not force water on a confused or unconscious person.",
+          "Call 120 for confusion, seizures or severe illness. Continue cooling while waiting."
+        ],
+        "zh": [
+          "停止活动，转移到阴凉通风处，用凉湿布帮助降温。",
+          "清醒且能吞咽时少量喝水；意识不清或昏迷时，不强行喂水。",
+          "意识不清、抽搐或严重不适，立即拨打120，等候时持续降温。"
+        ],
+        "ru": [
+          "Прекратить нагрузку, перейти в прохладное проветриваемое место. Охлаждать тело влажной тканью.",
+          "Давать воду малыми глотками только при ясном сознании и возможности глотать. Не поить человека с нарушенным сознанием.",
+          "При спутанности сознания, судорогах или тяжёлом состоянии звонить 120. Продолжать охлаждение."
+        ]
+      },
+      "contacts": [
+        "ambulance",
+        "campus_medical"
+      ],
+      "resources": [
+        "manual"
+      ],
+      "sources": [
+        "heat",
+        "call120"
+      ],
+      "category": "aid"
+    },
+    {
+      "id": "theft",
+      "title": {
+        "en": "Theft or lost property",
+        "zh": "失窃或财物丢失",
+        "ru": "Кража или потеря вещей"
+      },
+      "summary": {
+        "en": "Keep evidence · Security · Police",
+        "zh": "保留线索，联系安保或报警",
+        "ru": "Сохранить сведения · Охрана"
+      },
+      "steps": {
+        "en": [
+          "Record the time, place and missing items; keep receipts, messages and other evidence. Do not confront a suspect.",
+          "Contact campus security. Report suspected theft to 110; use 110 immediately if personal safety is at risk.",
+          "For campus CCTV, contact the area's security staff and use the school's approval process."
+        ],
+        "zh": [
+          "记录时间、地点和丢失物品，保留票据、聊天等线索，不与可疑人员冲突。",
+          "联系校园安保；怀疑被盗可拨110，人身安全受威胁时立即报警。",
+          "需要查看校内监控，联系所在区域安管员，按学校流程申请。"
+        ],
+        "ru": [
+          "Записать время, место и пропавшие вещи; сохранить чеки и сообщения. Не вступать в конфликт с подозреваемым.",
+          "Связаться с охраной. При подозрении на кражу звонить 110; при угрозе безопасности — немедленно.",
+          "Для просмотра записей камер обратиться к охране участка и пройти процедуру согласования университета."
+        ]
+      },
+      "contacts": [
+        "security",
+        "police"
+      ],
+      "resources": [],
+      "sources": [
+        "online",
+        "campus"
+      ],
+      "category": "police"
+    },
+    {
+      "id": "care",
+      "title": {
+        "en": "Minor injury or illness",
+        "zh": "轻伤、小病与药箱",
+        "ru": "Лёгкая травма или недомогание"
+      },
+      "summary": {
+        "en": "Campus medical centre · First-aid kits",
+        "zh": "联系医疗中心，查找急救箱",
+        "ru": "Медцентр · Аптечки"
+      },
+      "steps": {
+        "en": [
+          "For major bleeding, breathing difficulty or collapse, call 120 instead.",
+          "Contact the campus medical centre to confirm care arrangements; consult the medical care guide.",
+          "Use the kit map as a historical reference. Ask on-site staff to confirm kit locations and supplies."
+        ],
+        "zh": [
+          "如大量出血、呼吸困难或昏倒，立即改拨120。",
+          "联系校内医疗中心确认接诊安排，或查看就医指南。",
+          "急救箱地图仅作历史参考；向现场值班人员确认位置和用品。"
+        ],
+        "ru": [
+          "При сильном кровотечении, затруднённом дыхании или потере сознания звонить 120.",
+          "Уточнить приём в медцентре кампуса или открыть руководство по медицинской помощи.",
+          "Карта аптечек историческая. Уточнить расположение и наличие средств у персонала на месте."
+        ]
+      },
+      "contacts": [
+        "campus_medical",
+        "campus_service",
+        "ambulance"
+      ],
+      "resources": [
+        "first_aid",
+        "medical_guide"
+      ],
+      "sources": [
+        "online",
+        "campus_services",
+        "call120"
+      ],
+      "category": "aid"
+    },
+    {
+      "id": "earthquake",
+      "category": "disaster",
+      "title": {
+        "en": "Earthquake",
+        "zh": "地震",
+        "ru": "Землетрясение"
+      },
+      "summary": {
+        "en": "Drop, cover, hold on",
+        "zh": "伏地、遮挡、手抓牢",
+        "ru": "Пригнуться, укрыться, держаться"
+      },
+      "steps": {
+        "en": [
+          "During shaking, drop, cover the head and neck and hold on to sturdy shelter. Stay away from windows.",
+          "After strong shaking stops, follow evacuation directions to an open safe area. Use stairs, not lifts.",
+          "If trapped, call 119 and state the exact location. If injured, call 120; ask campus security for assistance."
+        ],
+        "zh": [
+          "强烈震动时就近伏地，护住头颈，在坚固物下或旁遮挡并抓牢，远离窗户。",
+          "强烈震动结束后，听从指挥，走楼梯撤到室外安全空旷处，不乘电梯。",
+          "被困拨119，说清位置；有人受伤拨120，并联系校园安保。"
+        ],
+        "ru": [
+          "Во время толчков пригнуться, защитить голову и шею, укрыться у прочной мебели и держаться. Отойти от окон.",
+          "После сильных толчков по указаниям выйти по лестнице на безопасное открытое место. Не пользоваться лифтом.",
+          "Если оказались заблокированы, звонить 119 и назвать точное место. При травмах — 120, также уведомить охрану."
+        ]
+      },
+      "contacts": [
+        "fire",
+        "ambulance",
+        "security"
+      ],
+      "resources": [],
+      "sources": [
+        "earthquake",
+        "campus_services"
+      ]
+    },
+    {
+      "id": "storm",
+      "category": "disaster",
+      "title": {
+        "en": "Heavy rain or typhoon",
+        "zh": "暴雨或台风",
+        "ru": "Ливень или тайфун"
+      },
+      "summary": {
+        "en": "Avoid water and underground areas",
+        "zh": "不涉水，远离地下空间",
+        "ru": "Избегать воды и подземных мест"
+      },
+      "steps": {
+        "en": [
+          "Stay in a safe sturdy building, away from windows. Follow official warnings and evacuation orders.",
+          "Leave flood-prone or underground areas before water rises. Do not enter floodwater; avoid slopes, rivers and electrical equipment.",
+          "If trapped or threatened by flooding, call 119. State the location and number trapped; call 120 for serious injuries."
+        ],
+        "zh": [
+          "留在安全坚固的建筑内，远离窗户，按官方预警和撤离指令行动。",
+          "尽早离开低洼及地下空间；不涉水，远离边坡、河道和带电设施。",
+          "被困或洪水危及安全时拨119，说明位置和人数；严重受伤拨120。"
+        ],
+        "ru": [
+          "Оставаться в прочном безопасном здании, вдали от окон. Выполнять официальные предупреждения и распоряжения об эвакуации.",
+          "Заранее покинуть низины и подземные помещения. Не заходить в воду; избегать склонов, рек и электрооборудования.",
+          "При затоплении и блокировке звонить 119, назвать место и число людей. При тяжёлых травмах — 120."
+        ]
+      },
+      "contacts": [
+        "fire",
+        "ambulance",
+        "security"
+      ],
+      "resources": [],
+      "sources": [
+        "storm",
+        "storm_rules",
+        "campus_services"
+      ]
+    }
+  ],
+  "categories": [
+    {
+      "id": "aid",
+      "title": {
+        "en": "First aid",
+        "zh": "急救",
+        "ru": "Первая помощь"
+      },
+      "summary": {
+        "en": "120 · Illness, injury, AED",
+        "zh": "120 · 急症、受伤、AED",
+        "ru": "120 · Болезнь, травма, AED"
+      },
+      "default": "medical"
+    },
+    {
+      "id": "fire",
+      "title": {
+        "en": "Fire",
+        "zh": "火灾",
+        "ru": "Пожар"
+      },
+      "summary": {
+        "en": "119 · Smoke, evacuation",
+        "zh": "119 · 烟火、逃生、被困",
+        "ru": "119 · Дым, эвакуация"
+      },
+      "default": "fire"
+    },
+    {
+      "id": "police",
+      "title": {
+        "en": "Police",
+        "zh": "警情",
+        "ru": "Полиция"
+      },
+      "summary": {
+        "en": "110 · Danger, theft",
+        "zh": "110 · 人身威胁、失窃",
+        "ru": "110 · Угроза, кража"
+      },
+      "default": "threat"
+    },
+    {
+      "id": "disaster",
+      "title": {
+        "en": "Disasters",
+        "zh": "灾害",
+        "ru": "Стихийные бедствия"
+      },
+      "summary": {
+        "en": "Earthquake, storm, flooding",
+        "zh": "地震、暴雨、台风",
+        "ru": "Землетрясение, ливень"
+      },
+      "default": "earthquake"
+    }
+  ],
+  "maps_origin_revision": "6ba8f7b53b8d8dc25e7fee3d549e6ccfad89bd2e"
+}

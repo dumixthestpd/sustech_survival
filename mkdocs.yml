@@ -105,6 +105,7 @@ nav:
       - SSO: sso.md
       - PMS: pms.md
       - Faculty: faculty.md
+      - Emergency: emergency.md
       - Transit: transit.md
       - Selectcourse: selectcourse.md
       - Context: context.md

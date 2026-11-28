@@ -1,5 +1,7 @@
 # 文档首页 / Documentation Index
 
+- [紧急求助指引](emergency.md) — 急救、火灾、警情与灾害，离线三步指示
+
 **语言 / Languages:** [English →](../en/index.md) · [中文 (当前)](#)
 
 `sustech_survival` 的中文文档入口,与 `docs/en/` 平级。
