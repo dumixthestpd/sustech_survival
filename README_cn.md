@@ -2,8 +2,6 @@
 
 # sustech_survival
 
-[离线紧急求助指引](docs/zh/emergency.md)：急救、火灾、警情、灾害四类三步指示，以及电话和地图资料。
-
 <p align="center">
   <img src="src/sustech_survival/resources/logo-full-transparent.svg"
        alt="sustech_survival" width="360">

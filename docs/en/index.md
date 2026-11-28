@@ -4,8 +4,6 @@
 
 ## Core Systems
 
-- [Emergency](emergency.md) — offline first aid, fire, police and disaster guides
-
 - [BB (Blackboard)](bb.md) — assignments, deadlines, file submission
 - [TIS (Teaching Information System)](tis.md) — schedules, grades, exams, timetable solver
 - [TIS Courses](courses.md) — enrolled course data fields
