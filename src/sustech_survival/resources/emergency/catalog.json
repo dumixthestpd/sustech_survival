@@ -962,9 +962,9 @@
             "ru": "Ask someone nearby to guide help"
           },
           "body": {
-            "zh": "不要中断正在进行的紧急通话或施救。对旁人说：“请用另一部手机通知这栋楼的宿管或值班人员，带救援人员到这里。”只有自己一人时继续听接线员指引；不要为找人离开患者或返回危险区。",
-            "en": "Do not interrupt the emergency call or care. Tell a bystander: “Please use another phone to contact this building’s duty staff and guide responders here.” If alone, keep following the dispatcher. Do not leave the person or re-enter danger to find staff.",
-            "ru": "Do not interrupt the emergency call or care. Tell a bystander: “Please use another phone to contact this building’s duty staff and guide responders here.” If alone, keep following the dispatcher. Do not leave the person or re-enter danger to find staff."
+            "zh": "继续按紧急接线员指引行动。请旁人用另一部手机通知相关楼栋的宿管、值班人员或校园安保，说明受困位置和通道情况。不要返回危险区通知，也不要堵住救援通道。",
+            "en": "Keep following the emergency dispatcher. Ask a bystander to use another phone to notify the relevant building duty staff or campus security, with the trapped location and access conditions. Do not re-enter danger to notify staff or block responder access.",
+            "ru": "Keep following the emergency dispatcher. Ask a bystander to use another phone to notify the relevant building duty staff or campus security, with the trapped location and access conditions. Do not re-enter danger to notify staff or block responder access."
           },
           "call": "fire",
           "calls": [
@@ -3536,9 +3536,9 @@
             "ru": "Ask someone nearby to guide help"
           },
           "body": {
-            "zh": "不要中断正在进行的紧急通话或施救。对旁人说：“请用另一部手机通知这栋楼的宿管或值班人员，带救援人员到这里。”只有自己一人时继续听接线员指引；不要为找人离开患者或返回危险区。",
-            "en": "Do not interrupt the emergency call or care. Tell a bystander: “Please use another phone to contact this building’s duty staff and guide responders here.” If alone, keep following the dispatcher. Do not leave the person or re-enter danger to find staff.",
-            "ru": "Do not interrupt the emergency call or care. Tell a bystander: “Please use another phone to contact this building’s duty staff and guide responders here.” If alone, keep following the dispatcher. Do not leave the person or re-enter danger to find staff."
+            "zh": "继续按紧急接线员指引行动。请旁人用另一部手机通知相关楼栋的宿管、值班人员或校园安保，说明受困位置和通道情况。不要返回危险区通知，也不要堵住救援通道。",
+            "en": "Keep following the emergency dispatcher. Ask a bystander to use another phone to notify the relevant building duty staff or campus security, with the trapped location and access conditions. Do not re-enter danger to notify staff or block responder access.",
+            "ru": "Keep following the emergency dispatcher. Ask a bystander to use another phone to notify the relevant building duty staff or campus security, with the trapped location and access conditions. Do not re-enter danger to notify staff or block responder access."
           },
           "call": "fire",
           "calls": [
@@ -3666,9 +3666,9 @@
             "ru": "Ask someone nearby to guide help"
           },
           "body": {
-            "zh": "不要中断正在进行的紧急通话或施救。对旁人说：“请用另一部手机通知这栋楼的宿管或值班人员，带救援人员到这里。”只有自己一人时继续听接线员指引；不要为找人离开患者或返回危险区。",
-            "en": "Do not interrupt the emergency call or care. Tell a bystander: “Please use another phone to contact this building’s duty staff and guide responders here.” If alone, keep following the dispatcher. Do not leave the person or re-enter danger to find staff.",
-            "ru": "Do not interrupt the emergency call or care. Tell a bystander: “Please use another phone to contact this building’s duty staff and guide responders here.” If alone, keep following the dispatcher. Do not leave the person or re-enter danger to find staff."
+            "zh": "继续按紧急接线员指引行动。请旁人用另一部手机通知相关楼栋的宿管、值班人员或校园安保，说明受困位置和通道情况。不要返回危险区通知，也不要堵住救援通道。",
+            "en": "Keep following the emergency dispatcher. Ask a bystander to use another phone to notify the relevant building duty staff or campus security, with the trapped location and access conditions. Do not re-enter danger to notify staff or block responder access.",
+            "ru": "Keep following the emergency dispatcher. Ask a bystander to use another phone to notify the relevant building duty staff or campus security, with the trapped location and access conditions. Do not re-enter danger to notify staff or block responder access."
           },
           "call": "fire",
           "calls": [
