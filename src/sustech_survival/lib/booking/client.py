@@ -858,12 +858,13 @@ def validate_against_policy(
     warnings: List[PolicyWarning] = []
     now = now or datetime.now()
 
-    # -- 1.2: max 2 days in advance --------------------------------------
+    # -- 1.2: max 2 days in advance (calendar days, matching server behavior) --
     delta = begin - now
-    if delta.total_seconds() > 2 * 24 * 3600:
+    days_ahead = (begin.date() - now.date()).days
+    if days_ahead > 2:
         warnings.append(PolicyWarning(
             "error",
-            f"Booking is {delta.days}d {delta.seconds // 3600}h ahead; "
+            f"Booking is {days_ahead} calendar days ahead ({begin.date()}); "
             f"library policy 1.2 limits advance booking to 2 days.",
         ))
     elif delta.total_seconds() < 0:

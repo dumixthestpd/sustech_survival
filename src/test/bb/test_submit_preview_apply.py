@@ -153,3 +153,53 @@ def test_apply_passes_comment_with_file_in_one_call(report_file):
     assert rest.call_count == 1
     assert rest.call_args.kwargs['comment'] == 'My comment'
     separate_comment.assert_not_called()
+
+
+def test_preview_detects_student_commentstext_and_submission_text(report_file):
+    fake_target = {
+        "course_id": "8896",
+        "course_name": "Writing",
+        "content_id": "666128",
+        "column_id": "_427434_1",
+        "assignment_name": "Video",
+    }
+    fake_form = {"text_field_names": ("studentSubmission.text", "student_commentstext")}
+    with patch.object(submit_mod, "verify_assignment_target", return_value=fake_target), \
+         patch.object(submit_mod, "_safe_initial_attempts_count", return_value=0), \
+         patch.object(submit_mod, "_get_upload_form", return_value=fake_form):
+        plan = submit_mod.preview_submission(
+            "666128", str(report_file), course_id="8896",
+            text="Submission body", comment="Extra note",
+        )
+    assert plan["text"] == "Submission body"
+    assert plan["text_field"] == "studentSubmission.text"
+    assert plan["comment"] == "Extra note"
+    assert plan["comment_field"] == "student_commentstext"
+
+
+def test_preview_rejects_missing_text_field(report_file):
+    fake_target = {
+        "course_id": "8896",
+        "course_name": "Writing",
+        "content_id": "666128",
+        "column_id": "_427434_1",
+        "assignment_name": "Video",
+    }
+    with patch.object(submit_mod, "verify_assignment_target", return_value=fake_target), \
+         patch.object(submit_mod, "_safe_initial_attempts_count", return_value=0), \
+         patch.object(submit_mod, "_get_upload_form", return_value={"text_field_names": ()}):
+        with pytest.raises(submit_mod.SubmissionFormError, match="text submission editor"):
+            submit_mod.preview_submission(
+                "666128", str(report_file), course_id="8896", text="Submission body",
+            )
+
+
+def test_apply_passes_text_with_file_in_one_call(report_file):
+    digest = submit_mod.sha256_of_file(report_file)
+    with patch.object(submit_mod, "submit_assignment_rest") as rest:
+        submit_mod.apply_submission(
+            "637897", str(report_file), course_id="8613",
+            expected_sha256=digest, confirm=True, text="Submission body",
+        )
+    assert rest.call_count == 1
+    assert rest.call_args.kwargs["text"] == "Submission body"
