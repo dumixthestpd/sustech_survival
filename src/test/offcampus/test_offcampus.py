@@ -85,10 +85,10 @@ def test_hint_mentions_sustech_and_campus():
     assert "Wi-Fi" in msg
 
 
-def test_hint_mentions_offending_status():
+def test_hint_does_not_invent_an_http_status():
     msg = off_campus_hint("PMS")
-    assert "403" in msg
-    assert OFF_CAMPUS_BODY in msg
+    assert "restriction" in msg
+    assert "HTTP403" not in msg and "HTTP 403" not in msg
 
 
 def test_hint_distinct_per_module():

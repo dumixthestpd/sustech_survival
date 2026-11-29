@@ -93,3 +93,10 @@ and `"short"` for `hdup`. Missing or conflicting flags remain unknown
 Other client methods: `list_server_groups()`, `list_stations(group_sn=None)`,
 `list_scan_jobs()`, `history(begin=..., end=...)`, `delete_print_job(job_id)` and
 `delete_scan_job(job_id)`. Deletion changes the account and needs authorization.
+
+## Campus access restriction notices
+
+PMS may return a campus-only HTML notice with HTTP200 as well as the legacy403 plain-text block.
+Both produce the campus-network hint before any JSON parsing or CAS login. Ordinary login HTML,
+JSON errors and generic403 responses are not classified as this notice. The shared detector also
+serves booking authentication; it classifies actual restriction responses, not service hostnames.

@@ -27,6 +27,7 @@ from typing import Optional, Tuple
 import requests
 
 from ..authorizer import Authorizer, AuthorizerError, UA
+from .._offcampus import OFF_CAMPUS_BODY, looks_off_campus as _looks_off_campus, off_campus_hint
 
 
 BOOKING_BASE = "https://booking.sustech.edu.cn"
@@ -35,17 +36,7 @@ BOOKING_API = f"{BOOKING_BASE}/api/SystemApi"
 
 # Off-campus signal: SUSTech firewall returns this exact body on 403 before
 # any auth runs. (Same pattern as `pms.py` — see references/sustech-firewall-off-campus-403.md.)
-OFF_CAMPUS_BODY = "Access forbidden, please contact administrator."
-OFF_CAMPUS_HINT = (
-    "Booking server blocked the request (HTTP 403: 'Access forbidden, "
-    "please contact administrator.'). You are most likely NOT on the "
-    "SUSTech campus network — connect to campus Wi-Fi / wired, or this "
-    "module will not work."
-)
-
-
-def _looks_off_campus(r: requests.Response) -> bool:
-    return r.status_code == 403 and OFF_CAMPUS_BODY in (r.text or "")
+OFF_CAMPUS_HINT = off_campus_hint("Booking")
 
 
 class BookingAuth(Authorizer):

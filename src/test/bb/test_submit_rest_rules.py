@@ -714,3 +714,26 @@ def test_editor_submission_resolves_content_to_course():
         submit.submit_text('610821', 'My answer')
     resolve.assert_called_once_with('610821', None)
     verify.assert_called_once_with('8328', '610821')
+
+
+def test_file_text_and_new_comment_editor_are_one_escaped_post(tmp_path):
+    from sustech_survival.bb.submit import submit_assignment_rest
+
+    pdf = tmp_path / "test.pdf"
+    pdf.write_bytes(b"%PDF-1.4\n")
+    html = _BLANK_FORM_HTML.replace('name="student_comments"', 'name="student_commentstext"')
+    with patch("sustech_survival.bb.submit._bb_session") as session, patch(
+        "sustech_survival.bb.submit.verify_assignment_target", return_value=_target_ok()
+    ), patch("sustech_survival.bb.submit._safe_initial_attempts_count", return_value=0):
+        session.return_value.get.return_value = _mock_form_response(html=html)
+        session.return_value.post.return_value = _mock_post_response()
+        result = submit_assignment_rest(
+            "8328", "610821", str(pdf), text="Body <b>&", comment="Note <x>"
+        )
+    assert result.ok
+    assert session.return_value.post.call_count == 1
+    kwargs = session.return_value.post.call_args.kwargs
+    assert kwargs["allow_redirects"] is False
+    assert "&lt;b&gt;" in kwargs["data"]["studentSubmission.text"]
+    assert "&lt;x&gt;" in kwargs["data"]["student_commentstext"]
+    assert "newFile_LocalFile0" in kwargs["files"]

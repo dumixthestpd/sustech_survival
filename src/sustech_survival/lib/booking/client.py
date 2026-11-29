@@ -77,6 +77,14 @@ AUTH_ERROR_MESSAGES = (
 DEFAULT_CLASS_KIND = 1
 
 
+_CAMPUS_TZ = timezone(timedelta(hours=8))
+
+
+def _campus_time(value: datetime) -> datetime:
+    """Naive booking clocks are campus local; aware clocks represent instants."""
+    return value.astimezone(_CAMPUS_TZ).replace(tzinfo=None) if value.tzinfo else value
+
+
 class LibBookingError(RuntimeError):
     """Any failure from the IC library booking API or its auth flow."""
 
@@ -331,7 +339,7 @@ class LibBookingClient:
         last = max(end for _, end in windows)
         slots: List[RoomSlot] = []
         cursor = first
-        now = datetime.now(timezone(timedelta(hours=8))).replace(tzinfo=None)
+        now = _campus_time(datetime.now(_CAMPUS_TZ))
         while cursor + step <= last:
             end = cursor + step
             open_now = any(cursor >= start and end <= finish for start, finish in windows)
@@ -454,13 +462,13 @@ class LibBookingClient:
             try:
                 number = int(value)
                 if number > 1_000_000_000_000:
-                    return datetime.fromtimestamp(number / 1000, timezone(timedelta(hours=8))).replace(tzinfo=None)
+                    return _campus_time(datetime.fromtimestamp(number / 1000, _CAMPUS_TZ))
             except (TypeError, ValueError, OSError, OverflowError):
                 return None
         if isinstance(value, str):
             try:
                 stamp = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
-                return stamp.astimezone(timezone(timedelta(hours=8))).replace(tzinfo=None) if stamp.tzinfo else stamp
+                return _campus_time(stamp)
             except ValueError:
                 pass
         return cls._clock_on_day(value, day)
@@ -856,7 +864,8 @@ def validate_against_policy(
       - 1.3: 3+ person rooms need 2+ co-applicants (resv_member >= 3)
     """
     warnings: List[PolicyWarning] = []
-    now = now or datetime.now()
+    now = _campus_time(now or datetime.now(_CAMPUS_TZ))
+    begin, end = _campus_time(begin), _campus_time(end)
 
     # -- 1.2: max 2 days in advance (calendar days, matching server behavior) --
     delta = begin - now
@@ -942,7 +951,8 @@ def validate_cancellation_timing(
         instead, not cancel). Warn.
     """
     warnings: List[PolicyWarning] = []
-    now = now or datetime.now()
+    now = _campus_time(now or datetime.now(_CAMPUS_TZ))
+    begin = _campus_time(begin)
     minutes_to_start = (begin - now).total_seconds() / 60
 
     if minutes_to_start < 0:

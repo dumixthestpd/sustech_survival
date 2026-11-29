@@ -715,14 +715,15 @@ def course_cmd(course_id, sub, content_id, attempt_arg, download_flag, output_di
 @click.argument("arg2", required=False)
 @click.argument("arg3", required=False)
 @click.option("-c", "--course", "course_id", help="Course ID (numeric). Auto-resolved if omitted.")
-@click.option("--comment", "comment", default=None, help="Optional comment text (posted after the file lands).")
+@click.option("--text", default=None, help="preview/apply: submission text included with the file.")
+@click.option("--comment", "comment", default=None, help="preview/apply: comment included with the file.")
 @click.option("--expected-sha256", "expected_sha256", default=None,
               help="apply only: the SHA-256 the file had when you reviewed it (from `submit preview`).")
 @click.option("--expected-size", "expected_size", type=int, default=None,
               help="apply only: the byte size shown by `submit preview`.")
 @click.option("--confirm", is_flag=True, default=False,
               help="apply only: required — acknowledges a real submission.")
-def submit_cmd(content_id, arg2, arg3, course_id, comment, expected_sha256,
+def submit_cmd(content_id, arg2, arg3, course_id, comment, text, expected_sha256,
                expected_size, confirm):
     """
     Submit a file to a BB assignment (pure REST, no browser).
@@ -745,6 +746,8 @@ def submit_cmd(content_id, arg2, arg3, course_id, comment, expected_sha256,
     mode = None
     if content_id in ("preview", "apply"):
         mode, content_id, arg2 = content_id, arg2, arg3
+    if mode is None and (text or comment):
+        raise click.UsageError("Use submit preview/apply to include --text or --comment with the file.")
 
     if not content_id or not arg2:
         click.secho("✗  Usage: bb submit [preview|apply] CONTENT_ID FILE_PATH", fg="yellow")
@@ -762,7 +765,7 @@ def submit_cmd(content_id, arg2, arg3, course_id, comment, expected_sha256,
     if mode == "preview":
         try:
             plan = preview_submission(content_id, file_path, course_id=course_id,
-                                      comment=comment)
+                                      comment=comment, text=text)
         except Exception as e:
             click.secho(f"❌  Preview failed: {e}", fg="red")
             sys.exit(1)
@@ -772,12 +775,16 @@ def submit_cmd(content_id, arg2, arg3, course_id, comment, expected_sha256,
         click.echo(f"   action        {plan['action']}  ({plan['attempts_so_far']} so far)")
         click.echo(f"   file          {plan['file_name']}  ({plan['size_bytes']:,} bytes)")
         click.echo(f"   sha256        {plan['sha256']}")
+        if plan.get("text"):
+            click.echo(f"   text          yes → field {plan['text_field']}")
         if plan["comment"]:
             click.echo(f"   comment       yes → field {plan['comment_field']}")
         click.echo("\n   Review the file, then submit these exact bytes:")
         click.secho(f"   sustech bb submit apply {content_id} {file_path} \\\n"
                     f"     --expected-sha256 {plan['sha256']} "
                     f"--expected-size {plan['size_bytes']} --confirm", fg="green")
+        if text or comment:
+            click.echo("   Include the same --text / --comment values when applying.")
         return
 
     if mode == "apply":
@@ -786,7 +793,7 @@ def submit_cmd(content_id, arg2, arg3, course_id, comment, expected_sha256,
                                       submitted_name=None,
                                       expected_sha256=expected_sha256,
                                       expected_size=expected_size,
-                                      confirm=confirm, comment=comment)
+                                      confirm=confirm, comment=comment, text=text)
         except FileChangedSinceReviewError as e:
             click.secho(f"❌  {e}", fg="red")
             sys.exit(1)

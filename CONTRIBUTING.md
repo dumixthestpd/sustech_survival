@@ -68,7 +68,7 @@ sustech_survival` and `sustech_survival.__version__` always agree.
    147) — it is a local working file, not shipped. The published notes are the
    body of the GitHub Release for the tag.
 4. `git push origin main`
-5. `git tag 2026.9.3 && git push --tags` — tags are the **bare version**, no
+5. `git tag 2026.11.29 && git push origin 2026.11.29` — tags are the **bare version**, no
    `v` prefix.
 
 CI (`.github/workflows/deploy.yml`) runs on **any** tag push. The `build` job
@@ -76,9 +76,10 @@ always produces the sdist + wheel; the `pypi` job only runs when the repository
 variable `PUBLISH_TO_PYPI` is exactly `true` (OIDC trusted publishing, no
 token). The documentation site is a separate `docs.yml` workflow.
 
-Install reality (checked 2026-10-16): the package **is on PyPI**
-(`https://pypi.org/project/sustech-survival/`), and releases carry **no
-assets** — the sdist/wheel are built by CI, not attached. Users install from
+Install reality (checked 2026-11-29): the package **is on PyPI**
+(`https://pypi.org/project/sustech-survival/`), and the release carries wheel/source archives and checksums. CI builds and publishes from the
+same tag through the existing trusted publisher. Wait for main-branch tests/docs to pass before
+pushing the tag, and verify both GitHub assets and PyPI afterwards. Users install from
 PyPI; git remains the path for tracking `main`:
 
 ```bash

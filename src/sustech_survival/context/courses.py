@@ -124,7 +124,9 @@ def _load(course_query: str, now: Optional[datetime] = None) -> dict:
     from sustech_survival.tis.schedule import current_week, semester_schedule
 
     zc_now = int(current_week())
-    today = (now or _now()).date()
+    current = now or _now()
+    current = current.replace(tzinfo=CHINA_TZ) if current.tzinfo is None else current.astimezone(CHINA_TZ)
+    today = current.date()
     anchor = _anchor_monday(zc_now, today)
     sessions = session_rows(semester_schedule(), anchor)
     hits = match_courses(sessions, course_query)
@@ -146,7 +148,7 @@ def _session_end(s: dict) -> datetime:
     from sustech_survival.tis.exams import _PERIOD_TIMES
 
     d = s["date"]
-    slot = _PERIOD_TIMES.get(s["periods"][1]) or _PERIOD_TIMES.get(s["periods"][0])
+    slot = _PERIOD_TIMES.get(s["periods"][1])
     if slot:
         hh, mm = (int(x) for x in slot.split("-")[1].split(":"))
         return datetime(d.year, d.month, d.day, hh, mm, tzinfo=CHINA_TZ)

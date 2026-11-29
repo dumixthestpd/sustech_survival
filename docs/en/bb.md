@@ -261,3 +261,19 @@ downloading files.
 - [SSO](sso.md) — credential setup and auth infrastructure
 
 Deadline reads inspect complete personal enrollments, with no fixed BB term ID; the date window scopes upcoming work. Attempt reads follow pagination and filter the current user. Failed reads or unknown attempt ownership raise errors. A file comment supplied to `apply_submission()` is sent in the same multipart submission, creating one attempt. CSV/display exports are separate from submission.
+
+## File, submission body and comment in one attempt
+
+`preview_submission(..., text=..., comment=...)` reports the exact form editors;
+`apply_submission(..., text=..., comment=...)` sends both with the reviewed file in one POST.
+The live form must expose `studentSubmission.text` for a submission body and one supported comment
+editor (`student_comments`, `studentComments.text`, or `student_commentstext`). Missing editors fail
+before upload; text is HTML-escaped. No separate comment attempt is created.
+
+```bash
+sustech bb submit preview CONTENT_ID report.pdf --text "Submission body" --comment "Note"
+sustech bb submit apply CONTENT_ID report.pdf --text "Submission body" --comment "Note" --expected-sha256 REVIEWED_HASH --confirm
+```
+
+Reuse the previewed text/comment options when applying. The legacy one-shot command rejects these
+options rather than silently discarding them. The Python API remains backward compatible.

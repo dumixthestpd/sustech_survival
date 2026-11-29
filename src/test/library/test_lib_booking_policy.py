@@ -364,3 +364,28 @@ class TestPolicyErrorClasses:
         assert isinstance(e, RuntimeError)
         assert isinstance(e, LibBookingError)
         assert str(e) == "test"
+
+
+def test_calendar_day_limit_uses_campus_date_for_aware_clocks():
+    from datetime import timezone
+
+    current = datetime(2026, 7, 1, 23, 30, tzinfo=timezone.utc)  # July2 in Shenzhen
+    warnings = validate_against_policy(
+        dev_id=14,
+        begin=datetime(2026, 7, 4, 16),
+        end=datetime(2026, 7, 4, 18),
+        member_kind=1,
+        resv_member=None,
+        dev_name="C106（1-3人）",
+        now=current,
+    )
+    assert all(w.severity != "error" for w in warnings)
+
+
+def test_cancellation_compares_aware_and_naive_campus_clocks():
+    from datetime import timezone
+
+    warnings = validate_cancellation_timing(
+        begin=datetime(2026, 7, 2, 8, 10), now=datetime(2026, 7, 2, 0, tzinfo=timezone.utc)
+    )
+    assert not warnings

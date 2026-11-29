@@ -34,6 +34,7 @@ import requests
 
 from ...sso import AuthorizerError, UA
 from ...sso.providers.cas import CASAuthorizer
+from ...sso._offcampus import OFF_CAMPUS_BODY, looks_off_campus as _looks_off_campus
 
 # -- Constants ----------------------------------------------------------------
 
@@ -44,17 +45,12 @@ ERR_PAGE = "https://booking.lib.sustech.edu.cn/#/error"
 
 # Legacy edge rejection marker. A 403 is reported clearly, but this client
 # does not assume that library booking requires campus Wi-Fi.
-OFF_CAMPUS_BODY = "Access forbidden, please contact administrator."
 OFF_CAMPUS_HINT = (
     "IC library booking server rejected the request before returning JSON "
-    "(HTTP 403: 'Access forbidden, please contact administrator.'). "
+    "with an access-restriction response. "
     "Check the service reachability and login session; campus Wi-Fi is not "
     "required by this client."
 )
-
-
-def _looks_off_campus(r: requests.Response) -> bool:
-    return r.status_code == 403 and OFF_CAMPUS_BODY in (r.text or "")
 
 
 # -- LibBookingAuth -----------------------------------------------------------

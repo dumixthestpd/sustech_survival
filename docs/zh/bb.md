@@ -88,3 +88,18 @@ if not pending['complete']:
 ```
 
 截止日期查询读取完整的个人选课列表，不固定 BB 学期 ID，再按日期窗口筛选。尝试列表读取全部分页并过滤当前用户；读取失败或无法确认归属时会报错。`apply_submission()` 的文件与附带评论在同一次请求中提交，只创建一次尝试。
+
+## 同一次提交中的附件、正文与评论
+
+`preview_submission(..., text=..., comment=...)` 显示本次提交的表单字段；
+`apply_submission(..., text=..., comment=...)` 把正文、评论与已核对哈希的附件放在同一次请求中。
+正文使用实际表单中的 `studentSubmission.text`；评论支持 `student_comments`、
+`studentComments.text` 和 `student_commentstext`。表单缺少相应编辑框时，在上传前报错；文本会进行
+HTML 转义，不会为了添加评论而另建一次提交记录。
+
+```bash
+sustech bb submit preview CONTENT_ID report.pdf --text "提交正文" --comment "备注"
+sustech bb submit apply CONTENT_ID report.pdf --text "提交正文" --comment "备注" --expected-sha256 REVIEWED_HASH --confirm
+```
+
+正式提交时须保留预览中的正文和评论参数。旧的一步式命令不接受这两个参数，避免内容被静默丢弃。

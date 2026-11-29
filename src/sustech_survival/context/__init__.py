@@ -570,7 +570,9 @@ def fetch_next_deadline() -> Optional[dict]:
 
 def _clock_time(text: str) -> Optional[tuple]:
     """``"09:00"`` -> ``(9, 0)``; None when it is not an HH:MM time."""
-    m = re.fullmatch(r"\s*(\d{1,2}):(\d{2})\s*", text or "")
+    if not isinstance(text, str):
+        return None
+    m = re.fullmatch(r"\s*(\d{1,2}):(\d{2})\s*", text)
     if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
         return None
     return int(m.group(1)), int(m.group(2))
@@ -578,7 +580,10 @@ def _clock_time(text: str) -> Optional[tuple]:
 
 def _slot_times(slot: str) -> tuple:
     """``"09:00-11:00"`` -> ``((9, 0), (11, 0))``; either side None if unreadable."""
-    start, _, end = (slot or "").partition("-")
+    if not isinstance(slot, str):
+        return None, None
+    parts = re.split(r"\s*[-–—~～至]\s*", slot, maxsplit=1)
+    start, end = (parts + [""])[:2]
     return _clock_time(start), _clock_time(end)
 
 
@@ -590,19 +595,28 @@ def _exam_window(exam: dict) -> Optional[tuple]:
     the end of the day, so an exam is never dropped before its day is over.
     """
     from sustech_survival.tis.exams import _PERIOD_TIMES
+    from sustech_survival.tis.agenda import exam_window
 
     try:
         day = date.fromisoformat((exam.get("KSRQ") or "")[:10])
-    except ValueError:
+    except (ValueError, TypeError):
         return None
+    explicit = exam_window(exam)
+    if explicit is not None:
+        midnight = datetime(day.year, day.month, day.day, tzinfo=CHINA_TZ)
+        return midnight + timedelta(minutes=explicit[1]), midnight + timedelta(minutes=explicit[2])
     start, end = _slot_times(exam.get("KSJTSJ") or "")
-    try:
-        if start is None:
-            start = _slot_times(_PERIOD_TIMES.get(int(exam.get("KSJC")), ""))[0]
-        if end is None:
-            end = _slot_times(_PERIOD_TIMES.get(int(exam.get("JSJC")), ""))[1]
-    except (TypeError, ValueError):
-        pass
+    if start is not None and end is not None and end <= start:
+        start, end = None, None
+    def period_time(key, side):
+        try:
+            return _slot_times(_PERIOD_TIMES.get(int(exam.get(key)), ""))[side]
+        except (TypeError, ValueError):
+            return None
+    start = start or period_time("KSJC", 0)
+    end = end or period_time("JSJC", 1)
+    if start is not None and end is not None and end <= start:
+        end = None
     begin = datetime(day.year, day.month, day.day, *(start or (0, 0)), tzinfo=CHINA_TZ)
     if end is None:
         finish = datetime(day.year, day.month, day.day, tzinfo=CHINA_TZ) + timedelta(days=1)
