@@ -3,6 +3,9 @@ contact_links:
   - name: SUSTech-Survival docs (per-subsystem reference)
     url: https://github.com/dumixthestpd/sustech_survival/tree/main/docs
     about: docs/index.md has the full module map; each subsystem has its own .md file
-  - name: PyPI package page (when published)
+  - name: Contribution policy and private verification
+    url: https://github.com/dumixthestpd/sustech_survival/blob/main/CONTRIBUTING.md
+    about: First-contribution affiliation review and logged-in stability requirements
+  - name: PyPI package page
     url: https://pypi.org/project/sustech_survival/
-    about: pip-installable releases will be linked here
+    about: Installable releases and package metadata

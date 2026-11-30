@@ -1,5 +1,11 @@
 # 2026.11.29 — context timing, booking and Blackboard fixes
 
+Distribution status (2026-11-30): the owner withdrew the GitHub release and tag.
+The existing PyPI version and files are unchanged. Active branch ancestry was
+rewritten to remove the original PR #44 authored commit, while retaining the
+working implementation and its source attribution below. Do not recreate the
+withdrawn GitHub tag or replace the published PyPI files.
+
 ## Fixes and additions
 
 - Resolve issue #43: next-exam and next-course queries skip entries that have ended and order

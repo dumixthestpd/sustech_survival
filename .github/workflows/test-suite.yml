@@ -65,3 +65,5 @@ jobs:
           node-version: "22"
       - name: "Test desktop configuration and launch flow (mocked)"
         run: node --test electron/test/*.test.js
+      - name: "Test contribution eligibility and trusted workflow handling"
+        run: node --test .github/policy/contribution-policy.test.cjs

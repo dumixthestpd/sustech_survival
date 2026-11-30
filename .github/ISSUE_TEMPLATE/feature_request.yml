@@ -1,0 +1,43 @@
+name: Feature request
+description: Suggest a SUSTech-related improvement
+title: "[FEAT] "
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Anyone can suggest a feature. Verified campus requests have higher default priority.
+        First-time PR authors need affiliation review: a clear SUSTech GitHub statement,
+        or private verification via dumixthestpd@hotmail.com. Visitors/alumni need evidence
+        of their visit/current connection. Never publish IDs or private documents here.
+  - type: dropdown
+    id: affiliation
+    attributes:
+      label: SUSTech relationship
+      options:
+        - Current student
+        - Current staff
+        - Visitor
+        - Alumnus
+        - Unaffiliated
+        - Prefer private verification
+    validations:
+      required: true
+  - type: input
+    id: verification
+    attributes:
+      label: Verification reference
+      description: Optional opaque maintainer-issued reference; never your campus ID.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Service, problem, and SUSTech impact
+      description: Describe the actual campus use and who would benefit.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior and alternatives
+    validations:
+      required: true

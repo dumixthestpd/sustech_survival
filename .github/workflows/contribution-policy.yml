@@ -1,0 +1,52 @@
+name: Contribution policy
+
+on:
+  workflow_run:
+    workflows: [Test Suite]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: Item to re-evaluate after maintainer review
+        type: choice
+        options: [pull_request, issue]
+        required: true
+      number:
+        description: PR or issue number
+        type: string
+        required: true
+  issues:
+    types: [opened, edited, reopened]
+
+permissions:
+  contents: read
+  checks: write
+  issues: write
+  pull-requests: read
+
+# Serialize all events; each execution re-reads the current item state.
+# GitHub queues up to 100 pending runs FIFO by wait time; overflow runs are canceled.
+concurrency:
+  group: contribution-policy
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      # workflow_run has write permissions: always use trusted base code, never
+      # the workflow's head SHA, fork code, caches, or downloaded artifacts.
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository }}
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/github-script@v8
+        env:
+          SUSTECH_VERIFIED_CONTRIBUTORS: ${{ vars.SUSTECH_VERIFIED_CONTRIBUTORS }}
+          SUSTECH_VALIDATED_PRS: ${{ vars.SUSTECH_VALIDATED_PRS }}
+        with:
+          script: |
+            const { run } = require('./.github/policy/contribution-policy.cjs');
+            await run({ github, context, core, env: process.env });

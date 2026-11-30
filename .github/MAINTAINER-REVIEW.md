@@ -1,0 +1,93 @@
+# Contribution review records
+
+The first-contribution affiliation policy is in [CONTRIBUTING.md](../CONTRIBUTING.md).
+The `SUSTech contribution eligibility` check runs trusted default-branch code after
+`Test Suite` completes. It never checks out a fork, executes PR code, or consumes
+workflow artifacts. Issue events only classify reports; they do not close them.
+
+## Accept a contributor once
+
+Review the public GitHub SUSTech statement or privately supplied campus identity.
+For visitors/alumni, verify supporting evidence and the relevant visit/current
+SUSTech relationship. Public statements are a maintainer-reviewed affiliation
+route, not an automated authentication service. Keep actual IDs/documents out of
+GitHub, Actions variables, logs, and this repository.
+
+Set repository Actions variable `SUSTECH_VERIFIED_CONTRIBUTORS` to a JSON object.
+Keys are lowercase GitHub handles; values contain only non-sensitive metadata:
+
+```json
+{
+  "example-handle": {
+    "role": "student",
+    "basis": "github-affiliation",
+    "reference": "affiliation-001"
+  }
+}
+```
+
+Roles: `student`, `staff`, `visitor`, `alumnus`. Bases: `github-affiliation`,
+`private-verification`. Reference is an opaque identifier, never a campus ID.
+Record visitors/alumni only after checking their supporting evidence. Acceptance
+persists across PRs; remove the record when revoked. A historical contributor
+badge is not an automatic exemption. The repository owner has an explicit owner
+exception, without a fabricated identity or live-test claim.
+
+## Validate each PR head
+
+Read the diff, test results, explicit logged-in stability declaration, and actual
+authorized-account evidence. Privately clarify sensitive details. Record only
+non-sensitive metadata in `SUSTECH_VALIDATED_PRS`, keyed by PR number:
+
+```json
+{
+  "123": {
+    "head_sha": "0123456789abcdef0123456789abcdef01234567",
+    "mode": "logged-in",
+    "reference": "validation-001"
+  }
+}
+```
+
+For a documentation/CI-only change, use `mode: "not-applicable"` and add a
+non-empty `reason`. Confirm the diff really has no functional changes. Do not
+use this mode for a feature that needs an account you cannot access. New commits
+invalidate the PR validation record, but do not invalidate contributor acceptance.
+The gate checks records/declarations, not the truth of affiliation or test claims;
+the maintainer is responsible for the actual review.
+
+Read existing variables before editing and merge records. Pipe a reviewed UTF-8
+JSON file to `gh variable set NAME` (the value is read from standard input):
+`gh variable set NAME < reviewed-records.json` in a POSIX shell, or
+`Get-Content -Raw reviewed-records.json | gh variable set NAME` in PowerShell.
+Never store identity proof in that file. After recording validation, or after a PR description change,
+rerun the trusted gate:
+
+```bash
+gh workflow run contribution-policy.yml -f kind=pull_request -f number=123
+```
+
+It also runs automatically after every PR test run. Old workflow completions
+cannot validate a different current head. CI and the existing required review
+remain separate from the eligibility check. Do not use admin bypass to merge an
+unaccepted external author; owner administrative changes are the only gate
+exception. Owner functional changes still require appropriate live verification.
+
+## Issues and priority
+
+The gate manages only `triage:campus`, `triage:unverified`, `triage:external`.
+It preserves other labels and does not send comments or close reports. Accepted
+contributors/owner get `triage:campus`. A report explicitly declaring no affiliation
+gets `triage:external`; other unverified authors get `triage:unverified`.
+These labels express default priority, not severity. Investigate reproducible
+security/data-loss defects regardless of affiliation. After accepting a reporter,
+reclassify an existing issue with:
+
+```bash
+gh workflow run contribution-policy.yml -f kind=issue -f number=123
+```
+
+No records are seeded for unverified people. Initialize both variables to `{}`.
+Neither the policy nor GitHub blocking erases historical commits/PRs. Keep
+technically meaningful fixes and truthful attribution when following a maintainer's
+merit-based exception.

@@ -1,0 +1,144 @@
+'use strict';
+
+const CHECK = 'SUSTech contribution eligibility';
+const LIVE = 'I confirm the affected behavior stays stable with my authorized SUSTech account logged in.';
+const NA = 'This change affects documentation or CI only; logged-in behavior is not applicable.';
+const LABELS = ['triage:campus', 'triage:unverified', 'triage:external'];
+const ROLES = ['student', 'staff', 'visitor', 'alumnus'];
+const BASES = ['github-affiliation', 'private-verification'];
+const REF = /^[a-zA-Z][a-zA-Z0-9_-]{2,63}$/;
+
+function registry(value) {
+  const data = JSON.parse(value || '{}');
+  if (!data || Array.isArray(data) || typeof data !== 'object') {
+    throw new Error('Policy records must be JSON objects; do not include identity documents.');
+  }
+  return data;
+}
+
+function member(login, records) {
+  const key = login.toLowerCase();
+  const entry = Object.hasOwn(records, key) && records[key];
+  return entry && ROLES.includes(entry.role) && BASES.includes(entry.basis)
+    && REF.test(entry.reference || '') ? entry : null;
+}
+
+function checked(body, statement) {
+  return body.split(/\r?\n/).some(line => /^\s*- \[[xX]\] /.test(line)
+    && line.replace(/^\s*- \[[xX]\] /, '').trim() === statement);
+}
+
+function eligibility(pr, owner, contributors, validations) {
+  if (pr.user.login.toLowerCase() === owner.toLowerCase()) {
+    return { ok: true, reason: 'Repository owner exception; no claim of logged-in testing.' };
+  }
+  const author = member(pr.user.login, contributors);
+  if (!author) return { ok: false, reason: 'First-contribution SUSTech affiliation review is required.' };
+  const body = pr.body || '';
+  if (!body.split(/\r?\n/).some(line => line.trim() === `Verification reference: ${author.reference}`)) {
+    return { ok: false, reason: 'PR must include the accepted opaque affiliation reference.' };
+  }
+  const record = Object.hasOwn(validations, String(pr.number)) && validations[String(pr.number)];
+  if (!record || record.head_sha !== pr.head.sha || !REF.test(record.reference || '')) {
+    return { ok: false, reason: 'Maintainer validation of this exact PR head is required.' };
+  }
+  if (record.mode === 'logged-in' && checked(body, LIVE) && !checked(body, NA)) {
+    return { ok: true, reason: 'Accepted affiliation and current-head logged-in validation recorded.' };
+  }
+  if (record.mode === 'not-applicable' && typeof record.reason === 'string'
+      && record.reason.trim() && checked(body, NA) && !checked(body, LIVE)) {
+    return { ok: true, reason: 'Maintainer recorded documentation/CI-only validation for this head.' };
+  }
+  return { ok: false, reason: 'An applicable explicit stability declaration and maintainer validation are required.' };
+}
+
+function issueLabel(issue, owner, contributors) {
+  if (issue.user.login.toLowerCase() === owner.toLowerCase() || member(issue.user.login, contributors)) {
+    return LABELS[0];
+  }
+  return /^### SUSTech relationship\r?\n\s*Unaffiliated\s*(?:\r?\n|$)/m.test(issue.body || '')
+    ? LABELS[2] : LABELS[1];
+}
+
+async function triage(github, repo, issue, contributors) {
+  const desired = issueLabel(issue, repo.owner, contributors);
+  const labels = await github.paginate(github.rest.issues.listLabelsForRepo, { ...repo, per_page: 100 });
+  if (!labels.some(label => label.name === desired)) {
+    await github.rest.issues.createLabel({ ...repo, name: desired,
+      color: desired === LABELS[0] ? '007f5f' : 'c5def5',
+      description: 'Affiliation-based default priority; severity and reproducibility can override.' });
+  }
+  const existing = issue.labels.map(label => typeof label === 'string' ? label : label.name);
+  if (!existing.includes(desired)) {
+    await github.rest.issues.addLabels({ ...repo, issue_number: issue.number, labels: [desired] });
+  }
+  for (const name of existing.filter(label => LABELS.includes(label) && label !== desired)) {
+    await github.rest.issues.removeLabel({ ...repo, issue_number: issue.number, name });
+  }
+}
+
+async function checkPR(github, repo, pr, contributors, validations, forcedFailure) {
+  if (pr.state !== 'open') return;
+  const result = forcedFailure ? { ok: false, reason: forcedFailure }
+    : eligibility(pr, repo.owner, contributors, validations);
+  const external_id = `sustech-affiliation:${pr.number}:${pr.head.sha}`;
+  const checks = await github.paginate(github.rest.checks.listForRef, {
+    ...repo, ref: pr.head.sha, check_name: CHECK, per_page: 100,
+  });
+  const existing = checks.find(check => check.external_id === external_id && check.app?.slug === 'github-actions');
+  const payload = { ...repo, status: 'completed', conclusion: result.ok ? 'success' : 'failure',
+    output: { title: CHECK, summary: result.reason + '\n\nSee CONTRIBUTING.md and .github/MAINTAINER-REVIEW.md. Do not publish IDs or account credentials.' } };
+  if (existing) await github.rest.checks.update({ ...payload, check_run_id: existing.id });
+  else await github.rest.checks.create({ ...payload, name: CHECK, head_sha: pr.head.sha, external_id });
+}
+
+async function run({ github, context, core, env }) {
+  const repo = context.repo;
+  let kind;
+  let numbers;
+  if (context.eventName === 'workflow_run') {
+    const run = context.payload.workflow_run;
+    if (run.event !== 'pull_request') return;
+    let prs = run.pull_requests || [];
+    if (!prs.length) prs = await github.paginate(github.rest.repos.listPullRequestsAssociatedWithCommit, {
+      ...repo, commit_sha: run.head_sha, per_page: 100,
+    });
+    kind = 'pull_request';
+    numbers = prs.map(pr => pr.number);
+  } else if (context.eventName === 'issues') {
+    kind = 'issue';
+    numbers = [context.payload.issue.number];
+  } else if (context.eventName === 'workflow_dispatch') {
+    kind = context.payload.inputs.kind;
+    const number = context.payload.inputs.number;
+    if (!['pull_request', 'issue'].includes(kind) || !/^[1-9][0-9]*$/.test(number || '')
+        || !Number.isSafeInteger(Number(number))) throw new Error('Invalid item type or number.');
+    numbers = [Number(number)];
+  } else throw new Error('Unsupported event.');
+  let contributors;
+  let validations;
+  let forcedFailure;
+  try {
+    contributors = registry(env.SUSTECH_VERIFIED_CONTRIBUTORS);
+    validations = registry(env.SUSTECH_VALIDATED_PRS);
+  } catch {
+    forcedFailure = 'Contribution policy registry is invalid; maintainer configuration review is required.';
+  }
+  for (const number of [...new Set(numbers)]) {
+    if (kind === 'pull_request') {
+      const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: number });
+      if (pr.base.repo.full_name.toLowerCase() !== `${repo.owner}/${repo.repo}`.toLowerCase()) continue;
+      if (context.eventName === 'workflow_run' && pr.head.sha !== context.payload.workflow_run.head_sha) continue;
+      await checkPR(github, repo, pr, contributors, validations, forcedFailure);
+    } else {
+      if (forcedFailure) throw new Error(forcedFailure);
+      const { data: issue } = await github.rest.issues.get({ ...repo, issue_number: number });
+      if (issue.pull_request) throw new Error('Use kind=pull_request for a pull request.');
+      await triage(github, repo, issue, contributors);
+    }
+  }
+  if (forcedFailure) throw new Error(forcedFailure);
+  core.info('Contribution policy evaluation completed; no identity documents processed.');
+}
+
+module.exports = { CHECK, LIVE, NA, registry, member, checked, eligibility, issueLabel, checkPR, run };

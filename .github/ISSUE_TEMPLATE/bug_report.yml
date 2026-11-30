@@ -1,0 +1,57 @@
+name: Bug report
+description: Report a crash or unexpected behavior
+title: "[BUG] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Anyone can report an issue. Verified campus reports have higher default priority;
+        severity and reproducibility still matter. Never post campus IDs, identity documents,
+        passwords, cookies, tokens, or unredacted account logs. For private affiliation
+        review, contact dumixthestpd@hotmail.com; a public SUSTech GitHub statement is
+        another first-contribution route. See CONTRIBUTING.md.
+  - type: dropdown
+    id: affiliation
+    attributes:
+      label: SUSTech relationship
+      options:
+        - Current student
+        - Current staff
+        - Visitor
+        - Alumnus
+        - Unaffiliated
+        - Prefer private verification
+    validations:
+      required: true
+  - type: input
+    id: verification
+    attributes:
+      label: Verification reference
+      description: Optional opaque maintainer-issued reference; never your campus ID.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Subsystem and environment
+      description: Affected service, package/Python/OS versions, and install method.
+    validations:
+      required: true
+  - type: dropdown
+    id: session
+    attributes:
+      label: Account state when reproducing
+      options:
+        - Signed in with my authorized SUSTech account
+        - Sign-in fails or session expires
+        - Signed out
+        - Public service; no account needed
+        - Not checked
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction, expected result, and actual result
+      description: Include minimal steps/code and a redacted traceback; say whether it repeats.
+    validations:
+      required: true
