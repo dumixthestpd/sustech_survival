@@ -16,6 +16,7 @@ body:
     attributes:
       label: SUSTech relationship
       options:
+        - Not stated
         - Current student
         - Current staff
         - Visitor
@@ -41,11 +42,11 @@ body:
     attributes:
       label: Account state when reproducing
       options:
+        - Not checked
         - Signed in with my authorized SUSTech account
         - Sign-in fails or session expires
         - Signed out
         - Public service; no account needed
-        - Not checked
     validations:
       required: true
   - type: textarea

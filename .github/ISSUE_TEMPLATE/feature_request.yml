@@ -15,6 +15,7 @@ body:
     attributes:
       label: SUSTech relationship
       options:
+        - Not stated
         - Current student
         - Current staff
         - Visitor
