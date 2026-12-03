@@ -23,6 +23,7 @@ from sustech_survival.tis.classroom.booking_schema import (
     BorrowDetail,
     BorrowTimeSlot,
     PermissionResult,
+    RowTicket,
     VenueOccupancySlot,
     STATUS_APPROVED,
     STATUS_REJECTED,
@@ -31,6 +32,10 @@ from sustech_survival.tis.classroom.booking_schema import (
     _fmt_dt,
     _parse_dt,
     _to_int,
+    _weekday_to_date,
+    build_booking,
+    format_week_range,
+    weeks_to_zc_bitmask,
 )
 
 
@@ -684,6 +689,67 @@ class TestWirePayloadProbe2026_06_29:
                     f"{level_name}.{k}: wire={wire_dict[k]!r} "
                     f"!= to_api={out_dict[k]!r}"
                 )
+
+
+class TestWeekBitmaskAndBuildBooking:
+    def test_weeks_to_zc_bitmask_single_and_ranges(self):
+        zc13 = weeks_to_zc_bitmask("13")
+        assert len(zc13) == 34
+        assert zc13 == "0000000000000100000000000000000000"
+
+        zc_space = weeks_to_zc_bitmask("5 6")
+        assert zc_space[5] == "1" and zc_space[6] == "1"
+        assert zc_space.count("1") == 2
+
+        zc_range = weeks_to_zc_bitmask("5-7")
+        assert [i for i, ch in enumerate(zc_range) if ch == "1"] == [5, 6, 7]
+
+        # Already a 34-char bitmask passes through unchanged
+        assert weeks_to_zc_bitmask(zc13) == zc13
+
+    def test_format_week_range(self):
+        assert format_week_range("13") == "13"
+        assert format_week_range("5 6") == "5-6"
+        assert format_week_range("0000000000000100000000000000000000") == "13"
+
+    def test_build_booking_emits_bitmask_and_applicant_codes(self):
+        ticket = RowTicket(
+            room_code="YJ-227",
+            room_name="一教227",
+            weekday=7,
+            period_start=9,
+            period_end=11,
+            week="13",
+            week_range="13",
+            start_date="2026-12-06",
+            end_date="2026-12-06",
+        )
+        app = build_booking(
+            tickets=[ticket],
+            semester=Semester("2026-2027", "1"),
+            applicant_name="<name>",
+            applicant_name_en="<name_en>",
+            applicant_phone="<phone>",
+            applicant_id="<sid>",
+            applicant_dept="Dept",
+            applicant_dept_en="Dept EN",
+            applicant_dept_code="020070",
+            headcount=20,
+            purpose="Test",
+        )
+        wire = app.to_api()
+        assert wire["sqr_en"] == "<name_en>"
+        assert wire["sqrdwdh"] == "020070"
+        assert wire["syrdwdm"] == "020070"
+        row = wire["cdjymxlist"][0]
+        assert row["zc"] == "0000000000000100000000000000000000"
+        assert row["qsjsz"] == "13"
+
+    def test_weekday_to_date_matches_academic_calendars(self):
+        # 2025 Fall starts Mon 2025-09-01 -> week 1 Mon is 2025-09-01
+        assert _weekday_to_date(1, 1, Semester("2025-2026", "1")) == ("2025-09-01", "2025-09-01")
+        # 2026 Spring starts Tue 2026-02-24 -> week 1 Mon is 2026-03-02
+        assert _weekday_to_date(1, 1, Semester("2025-2026", "2")) == ("2026-03-02", "2026-03-02")
 
 
 if __name__ == "__main__":

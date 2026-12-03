@@ -258,23 +258,59 @@ def cmd_book(args) -> int:
     tiered_map = {"not-care": "2", "yes": "1", "no": "0", "2": "2", "1": "1", "0": "0"}
     movable_map = {"not-care": "2", "yes": "1", "no": "0", "2": "2", "1": "1", "0": "0"}
 
-    app = build_booking(
-        tickets=tickets,
-        semester=semester,
-        applicant_name=args.applicant_name or "",
-        applicant_phone=args.applicant_phone or "",
-        applicant_id=args.applicant_id or "",
-        applicant_dept=args.applicant_dept or "",
-        applicant_dept_en=args.applicant_dept_en or "",
-        user_name=args.user_name or args.applicant_name or "",
-        user_phone=args.user_phone or args.applicant_phone or "",
-        campus=args.campus,
-        headcount=args.headcount,
-        use_media=args.media,
-        purpose=args.purpose,
-        save_as_draft=args.save,
-        tiered=tiered_map.get(args.tiered, "2"),
-        movable_seats=movable_map.get(args.movable_seats, "2"),
+    def _build_app(
+        *,
+        name: str = "",
+        name_en: str = "",
+        phone: str = "",
+        emp_id: str = "",
+        dept: str = "",
+        dept_en: str = "",
+        dept_code: str = "",
+        u_name: str = "",
+        u_phone: str = "",
+    ):
+        return build_booking(
+            tickets=tickets,
+            semester=semester,
+            applicant_name=name,
+            applicant_name_en=name_en,
+            applicant_phone=phone,
+            applicant_id=emp_id,
+            applicant_dept=dept,
+            applicant_dept_en=dept_en,
+            applicant_dept_code=dept_code,
+            user_name=u_name or name,
+            user_phone=u_phone or phone,
+            campus=args.campus,
+            headcount=args.headcount,
+            use_media=args.media,
+            purpose=args.purpose,
+            save_as_draft=args.save,
+            tiered=tiered_map.get(args.tiered, "2"),
+            movable_seats=movable_map.get(args.movable_seats, "2"),
+        )
+
+    app_name = args.applicant_name or ""
+    app_name_en = getattr(args, "applicant_name_en", None) or ""
+    app_phone = args.applicant_phone or ""
+    app_id = args.applicant_id or ""
+    app_dept = args.applicant_dept or ""
+    app_dept_en = args.applicant_dept_en or ""
+    app_dept_code = getattr(args, "applicant_dept_code", None) or ""
+    usr_name = args.user_name or app_name
+    usr_phone = args.user_phone or app_phone
+
+    app = _build_app(
+        name=app_name,
+        name_en=app_name_en,
+        phone=app_phone,
+        emp_id=app_id,
+        dept=app_dept,
+        dept_en=app_dept_en,
+        dept_code=app_dept_code,
+        u_name=usr_name,
+        u_phone=usr_phone,
     )
 
     wire = app.to_api()
@@ -324,12 +360,35 @@ def cmd_book(args) -> int:
         venue_borrow, BorrowError,
     )
     c = venue_borrow()
-    sess = c.ensure_session()
+    c.ensure_session()
+
+    if not all((app_name, app_name_en, app_phone, app_id, app_dept, app_dept_en, app_dept_code)):
+        profile = c.fetch_user_profile()
+        app_name = app_name or str(profile.get("xm") or "")
+        app_name_en = app_name_en or str(profile.get("xm_en") or app_name)
+        app_phone = app_phone or str(profile.get("lxdh") or "")
+        app_id = app_id or str(profile.get("yhdm") or "")
+        app_dept = app_dept or str(profile.get("bmmc") or "")
+        app_dept_en = app_dept_en or str(profile.get("bmmc_en") or app_dept)
+        app_dept_code = app_dept_code or str(profile.get("bmdm") or "")
+        usr_name = args.user_name or app_name
+        usr_phone = args.user_phone or app_phone
+        app = _build_app(
+            name=app_name,
+            name_en=app_name_en,
+            phone=app_phone,
+            emp_id=app_id,
+            dept=app_dept,
+            dept_en=app_dept_en,
+            dept_code=app_dept_code,
+            u_name=usr_name,
+            u_phone=usr_phone,
+        )
 
     missing = []
-    if not args.applicant_name:
+    if not app_name:
         missing.append("--applicant-name")
-    if not args.applicant_phone:
+    if not app_phone:
         missing.append("--applicant-phone")
     if missing:
         print(f"❌ Missing required fields: {', '.join(missing)}", file=sys.stderr)
@@ -409,6 +468,7 @@ def _print_live_entries(entries, as_json: bool = False) -> None:
                 "is_course": e.is_course,
                 "weekday": e.weekday,
                 "period_start": e.period_start,
+                "period_end": e.period_end,
                 "weeks": e.weeks,
                 "course_code": e.course_code,
                 "course_name": e.course_name,
@@ -701,6 +761,8 @@ def _build_parser() -> argparse.ArgumentParser:
                     help="End date YYYY-MM-DD (per-row jsrq)")
     sp.add_argument("--applicant-name", default=None,
                     help="申请人 sqr (override session default)")
+    sp.add_argument("--applicant-name-en", default=None,
+                    help="申请人英文名 sqr_en")
     sp.add_argument("--applicant-phone", default=None,
                     help="申请人 sqrdh")
     sp.add_argument("--applicant-id", default=None,
@@ -709,6 +771,8 @@ def _build_parser() -> argparse.ArgumentParser:
                     help="申请人单位 sqrdw")
     sp.add_argument("--applicant-dept-en", default=None,
                     help="申请人单位 EN sqrdw_en")
+    sp.add_argument("--applicant-dept-code", default=None,
+                    help="申请人单位代码 sqrdwdh")
     sp.add_argument("--user-name", default=None,
                     help="使用人 syr (defaults to --applicant-name)")
     sp.add_argument("--user-phone", default=None,

@@ -37,7 +37,18 @@ def test_booking_default_is_preview_and_preserves_ranges(classroom):
     assert result.exit_code == 0, result.output
     assert "DRY RUN" in result.output
     assert "period 3-4, week 5 6" in result.output
+    expected_zc = "".join("1" if i in (5, 6) else "0" for i in range(34))
+    assert f'"zc": "{expected_zc}"' in result.output
+    assert '"qsjsz": "5-6"' in result.output
     classroom.ensure_session.assert_not_called()
+
+
+def test_real_classroom_occupancy_exposes_xn_xq():
+    from sustech_survival.tis.classroom.classroom import ClassroomOccupancy
+    c = ClassroomOccupancy(xn="2026-2027", xq="1")
+    assert c.xn == "2026-2027"
+    assert c.xq == "1"
+    assert c.semester.tis == "2026-20271"
 
 def test_empty_live_availability_is_not_all_rooms(classroom):
     classroom.live_rooms_free_at.return_value = []
