@@ -36,6 +36,7 @@ from sustech_survival.context import (
     CHINA_TZ,
     now_,
 )
+from sustech_survival.semester import Semester
 
 
 # -------------------------------------------------------------------------
@@ -187,16 +188,8 @@ class CourseSchedule:
     @staticmethod
     def _resolve_semester_start(xn: Optional[str], xq: Optional[str]) -> date:
         """Look up semester start from ACADEMIC_CALENDARS by year/semester."""
-        if not xn:
-            # Fallback: 2026 Spring
-            return date.fromisoformat(ACADEMIC_CALENDARS["2026 Spring"]["semester_start"])
-        year = int(xn.split("-")[0])
-        # Map (year, semester) → label
-        if str(year + 1) in str(xq) or xq == "2":
-            label = f"{year} Spring"
-        else:
-            label = f"{year - 1} Fall"
-        if label in ACADEMIC_CALENDARS:
+        label = CourseSchedule._label_from_xnxq(xn, xq)
+        if label and label in ACADEMIC_CALENDARS:
             return date.fromisoformat(ACADEMIC_CALENDARS[label]["semester_start"])
         # Final fallback
         return date.fromisoformat(ACADEMIC_CALENDARS["2026 Spring"]["semester_start"])
@@ -205,8 +198,10 @@ class CourseSchedule:
     def _label_from_xnxq(xn: Optional[str], xq: Optional[str]) -> Optional[str]:
         if not xn or not xq:
             return None
-        year = int(xn.split("-")[0])
-        label = f"{year} Spring" if xq == "2" else f"{year - 1} Fall"
+        try:
+            label = Semester(xn, str(xq)).human
+        except (ValueError, TypeError, KeyError, IndexError):
+            return None
         return label if label in ACADEMIC_CALENDARS else None
 
     @property

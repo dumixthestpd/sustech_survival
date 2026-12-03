@@ -25,7 +25,9 @@ from sustech_survival.tis.classroom.booking import (
     BorrowError,
     EP_CREATE,
     EP_OCCUPANCY,
+    EP_QUERY_ZC,
     EP_SHZTLIST,
+    EP_USER_ME,
     EP_YZKG,
     VenueBorrowClient,
     WORKFLOW_CDJY,
@@ -165,43 +167,109 @@ class TestQueryVenueOccupancy:
     def test_basic(self):
         c = make_client()
         c._sess.post.return_value = make_response({
-            "code": 200,
-            "content": {"rows": [
-                {"cddm": "YJ-123", "xqj": 2, "ksjc": 3, "jsjc": 4, "zcbds": "1-15"},
-            ]},
+            "code": 0,
+            "content": [
+                {
+                    "cddm": "YJ-123", "xqj": "2", "ksjc": "3", "jsjc": "4",
+                    "zylx": "排课", "kssj": "10:00", "jssj": "11:40",
+                },
+            ],
         })
-        slots = c.query_venue_occupancy(semester=Semester("2025-20262"))
+        slots = c.query_venue_occupancy(semester=Semester("2025-20262"), room_codes=["YJ-123"])
         assert len(slots) == 1
         assert slots[0].room_code == "YJ-123"
         assert slots[0].weekday == 2
+        assert slots[0].occupancy_type == "排课"
+        assert slots[0].start_time == "10:00"
+        assert slots[0].end_time == "11:40"
 
-    def test_uses_json_body(self):
+    def test_uses_json_array_body(self):
         c = make_client()
-        c._sess.post.return_value = make_response({"code": 200, "content": {"rows": []}})
+        c._sess.post.return_value = make_response({"code": 0, "content": []})
         c.query_venue_occupancy(semester=Semester("2025-20262"), room_codes=["YJ-123", "YJ-324"])
         call = c._sess.post.call_args
-        assert call.kwargs["json"] == {
-            "xn": "2025-2026", "xq": "2", "cddms": ["YJ-123", "YJ-324"],
-        }
+        assert call.kwargs["json"] == [
+            {"xn": "2025-2026", "xq": "2", "zc": "", "pylx": "1", "cddm": "YJ-123", "mxid": ""},
+            {"xn": "2025-2026", "xq": "2", "zc": "", "pylx": "1", "cddm": "YJ-324", "mxid": ""},
+        ]
         assert "data" not in call.kwargs or not call.kwargs.get("data")
 
-    def test_with_filters(self):
+    def test_with_filters_encodes_zc_and_filters_weekday(self):
         c = make_client()
-        c._sess.post.return_value = make_response({"code": 200, "content": {"rows": []}})
-        c.query_venue_occupancy(
+        c._sess.post.return_value = make_response({
+            "code": 0,
+            "content": [
+                {"cddm": "YJ-123", "xqj": "1", "ksjc": "1", "jsjc": "2", "zylx": "排课"},
+                {"cddm": "YJ-123", "xqj": "2", "ksjc": "3", "jsjc": "4", "zylx": "借用"},
+            ],
+        })
+        slots = c.query_venue_occupancy(
             semester=Semester("2025-20262"),
             room_codes=["YJ-123"], weeks=[5, 6, 7], weekday=2,
         )
         body = c._sess.post.call_args.kwargs["json"]
-        assert body["cddms"] == ["YJ-123"]
-        assert body["zcs"] == [5, 6, 7]
-        assert body["xqj"] == 2
+        assert isinstance(body, list)
+        assert body[0]["cddm"] == "YJ-123"
+        expected_zc = "".join("1" if i in (5, 6, 7) else "0" for i in range(34))
+        assert body[0]["zc"] == expected_zc
+        assert len(slots) == 1
+        assert slots[0].weekday == 2
+        assert slots[0].occupancy_type == "借用"
+
+    def test_raises_on_api_error_code(self):
+        c = make_client()
+        c._sess.post.return_value = make_response({"code": 500, "msg": "bad payload"})
+        with pytest.raises(BorrowError, match="500"):
+            c.query_venue_occupancy(semester=Semester("2025-20262"), room_codes=["YJ-123"])
 
     def test_endpoint_url(self):
         c = make_client()
-        c._sess.post.return_value = make_response({"code": 200, "content": {"rows": []}})
+        c._sess.post.return_value = make_response({"code": 0, "content": []})
         c.query_venue_occupancy(semester=Semester("2025-20262"))
         assert c._sess.post.call_args.args[0] == EP_OCCUPANCY
+
+
+class TestSessionRoleAndProfileHelpers:
+    def test_ensure_session_resolves_role_code(self):
+        sess = make_session_mock()
+        sess.get.return_value = make_response({"rolecode": ["01"]})
+        c = make_client(session=sess)
+        c.ensure_session()
+        assert sess.headers["RoleCode"] == "01"
+        assert sess.headers["X-Requested-With"] == "XMLHttpRequest"
+
+    def test_query_week_bitmask(self):
+        c = make_client()
+        zc_13 = "0000000000000100000000000000000000"
+        c._sess.post.return_value = make_response({"ZC": zc_13})
+        got = c.query_week_bitmask(semester=Semester("2026-2027", "1"), start_date="2026-12-06")
+        assert got == zc_13
+        call = c._sess.post.call_args
+        assert call.args[0] == EP_QUERY_ZC
+        assert call.kwargs["data"] == {
+            "xn": "2026-2027", "xq": "1", "ksrq": "2026-12-06", "jsrq": "2026-12-06",
+        }
+
+    def test_fetch_user_profile(self):
+        sess = make_session_mock()
+        sess.headers["RoleCode"] = "01"
+        sess.get.return_value = make_response({
+            "xm": "Test User",
+            "xm_en": "Test User",
+            "yhdm": "12500000",
+            "bmmc": "Test Dept",
+            "bmmc_en": "Test Dept EN",
+            "bmdm": "020070",
+            "lxdh": "13800000000",
+            "rolecode": ["01"],
+            "ignored": "secret",
+        })
+        c = make_client(session=sess)
+        prof = c.fetch_user_profile()
+        assert sess.get.call_args.args[0] == EP_USER_ME
+        assert prof["xm"] == "Test User"
+        assert prof["bmdm"] == "020070"
+        assert "ignored" not in prof
 
 
 # -- Create borrow application (the one real action) ------------------------
