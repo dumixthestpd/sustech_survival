@@ -333,21 +333,60 @@ class TestLiveOccupancyClientMocked:
         assert len(client.live_during_period("YJ-123", week=14, weekday=6, period=5, xn="2025-2026", xq="2")) == 1
         assert len(client.live_during_period("YJ-123", week=14, weekday=6, period=6, xn="2025-2026", xq="2")) == 1
 
-    def test_loads_legacy_cache_without_period_end(self, tmp_path):
+    # A cache file exactly as the pre-fix client wrote it: no "schema", the
+    # KEY block number stored as period_start, no period_end field.
+    LEGACY_BLOCK6_RAW = {
+        "KCDM": "jy",
+        "SKSJ": "【借用】[17周]\n使用人:李四\n联系电话:13811112222",
+        "SKSJ_EN": "招生活动", "XB": 19, "KEY": "xq7_jc6",
+    }
+    LEGACY_BLOCK6_ENTRY = {
+        "raw": LEGACY_BLOCK6_RAW, "cddm": "YJ-123", "weekday": 7,
+        "period_start": 6, "weeks": [17], "type": "borrowing",
+        "borrower": "李四", "phone": "13811112222", "course_code": "jy",
+        "course_name": None, "purpose": "招生活动",
+        "sksj_text": LEGACY_BLOCK6_RAW["SKSJ"],
+    }
+
+    def _write_cache(self, cache_dir, payload):
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        (cache_dir / "2025-2026_2_YJ-123.json").write_text(
+            json.dumps(payload, ensure_ascii=False))
+
+    def test_migrates_legacy_block6_cache_entry(self, tmp_path):
         cache_dir = tmp_path / "classroom" / "live"
-        cache_dir.mkdir(parents=True)
-        (cache_dir / "2025-2026_2_YJ-123.json").write_text(json.dumps({
+        self._write_cache(cache_dir, {
             "saved_at": 9999999999,
-            "entries": [{
-                "raw": {}, "cddm": "YJ-123", "weekday": 7,
-                "period_start": 11, "weeks": [17], "type": "borrowing",
-            }],
-        }))
+            "entries": [self.LEGACY_BLOCK6_ENTRY],
+        })
         client = LiveOccupancyClient(cache_dir=cache_dir)
+        client._ensure_session = MagicMock(side_effect=AssertionError("must not refetch"))
         entries = client.query_room("YJ-123", xn="2025-2026", xq="2")
         assert len(entries) == 1
-        assert entries[0].period_start == 11
-        assert entries[0].period_end == 11
+        assert (entries[0].period_start, entries[0].period_end) == (11, 12)
+        assert entries[0].borrower == "李四"
+        # The legacy block number must no longer read as small period 6.
+        kwargs = dict(week=17, weekday=7, xn="2025-2026", xq="2")
+        assert client.live_during_period("YJ-123", period=6, **kwargs) == []
+        assert len(client.live_during_period("YJ-123", period=11, **kwargs)) == 1
+        assert len(client.live_during_period("YJ-123", period=12, **kwargs)) == 1
+
+    def test_unmigratable_legacy_cache_is_a_miss(self, tmp_path):
+        cache_dir = tmp_path / "classroom" / "live"
+        entry = dict(self.LEGACY_BLOCK6_ENTRY, raw={})
+        self._write_cache(cache_dir, {"saved_at": 9999999999, "entries": [entry]})
+        client = LiveOccupancyClient(cache_dir=cache_dir)
+        assert client._load_cache("YJ-123", "2025-2026", "2") is None
+
+    def test_saved_cache_round_trips_with_schema(self, mock_session, tmp_path):
+        cache_dir = tmp_path / "classroom" / "live"
+        client = LiveOccupancyClient(cache_dir=cache_dir)
+        client._sess = mock_session
+        client.query_room("YJ-123", xn="2025-2026", xq="2", use_cache=False)
+        payload = json.loads((cache_dir / "2025-2026_2_YJ-123.json").read_text())
+        assert payload["schema"] == 2
+        loaded = client._load_cache("YJ-123", "2025-2026", "2")
+        assert [(e.period_start, e.period_end) for e in loaded] == [(11, 12), (5, 6)]
 
 
 class TestResolveRoleCode:
@@ -372,6 +411,30 @@ class TestResolveRoleCode:
         sess.get.return_value = resp
         assert resolve_role_code(sess) == "02"
         assert sess.headers["RoleCode"] == "02"
+
+    def test_real_requests_session_headers_are_reused_and_cached(self):
+        import requests
+
+        sess = requests.Session()
+        assert not isinstance(sess.headers, dict)  # CaseInsensitiveDict
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = {"rolecode": ["01"]}
+        sess.get = MagicMock(return_value=resp)  # no network
+
+        assert resolve_role_code(sess) == "01"
+        assert resolve_role_code(sess) == "01"
+        assert sess.get.call_count == 1
+        assert sess.headers["RoleCode"] == "01"
+        assert sess.headers["rolecode"] == "01"
+
+    def test_real_requests_session_preset_header_skips_user_me(self):
+        import requests
+
+        sess = requests.Session()
+        sess.headers["RoleCode"] = "02"
+        sess.get = MagicMock()
+        assert resolve_role_code(sess) == "02"
+        sess.get.assert_not_called()
 
     def test_current_semester_uses_resolved_role_code(self):
         sess = MagicMock()

@@ -50,6 +50,7 @@ import datetime as dt
 import json
 import re
 import time
+from collections.abc import MutableMapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -69,6 +70,11 @@ TIS_USER_ME_URL = f"{TIS_BASE}/user/me"
 
 DEFAULT_TTL = 3600  # 1 hour
 
+# On-disk cache layout. 2: period_start/period_end are small periods (1-12).
+# Files without "schema" predate that and store the KEY block number (1-6)
+# as period_start; LiveOccupancyClient._load_cache migrates them from "raw".
+CACHE_SCHEMA = 2
+
 
 def resolve_role_code(sess: requests.Session, *, default: str = "01") -> str:
     """Resolve the current user's TIS ``RoleCode`` header via ``/user/me``.
@@ -76,9 +82,15 @@ def resolve_role_code(sess: requests.Session, *, default: str = "01") -> str:
     Reuses ``sess.headers['RoleCode']`` when already populated with a non-empty
     string, otherwise queries ``/user/me`` and extracts ``rolecode`` (or
     ``role[0].jsdm``). Falls back to ``default`` on unparseable/mocked responses.
+
+    ``requests.Session.headers`` is a ``CaseInsensitiveDict`` (a
+    ``MutableMapping``, not a ``dict``), so the guards below must accept any
+    mutable mapping or real sessions would never reuse or cache the code.
     """
     hdrs = getattr(sess, "headers", None)
-    if isinstance(hdrs, dict):
+    if not isinstance(hdrs, MutableMapping):
+        hdrs = None
+    if hdrs is not None:
         existing = hdrs.get("RoleCode")
         if isinstance(existing, str) and existing.strip():
             return existing.strip()
@@ -118,7 +130,7 @@ def resolve_role_code(sess: requests.Session, *, default: str = "01") -> str:
     if not code:
         return default
 
-    if isinstance(hdrs, dict):
+    if hdrs is not None:
         hdrs["RoleCode"] = code
     return code
 
@@ -652,14 +664,44 @@ class LiveOccupancyClient:
             payload = json.loads(cf.read_text())
         except Exception:
             return None
+        if not isinstance(payload, dict):
+            return None
         if time.time() - payload.get("saved_at", 0) > self.max_age:
             return None
-        return [RoomScheduleEntry(**e) for e in payload.get("entries", [])]
+        entries = payload.get("entries", [])
+        if not isinstance(entries, list):
+            return None
+        if payload.get("schema") != CACHE_SCHEMA:
+            return self._migrate_legacy_entries(entries, cddm)
+        try:
+            return [RoomScheduleEntry(**e) for e in entries]
+        except TypeError:
+            return None
+
+    @staticmethod
+    def _migrate_legacy_entries(entries: list, cddm: str) -> Optional[List[RoomScheduleEntry]]:
+        """Re-derive pre-schema-2 cache entries from their stored API rows.
+
+        Older caches stored ``period_start`` as the raw ``KEY`` block number
+        (``xq7_jc6`` → 6) with no ``period_end``, so loading them as-is would
+        report block 6 as small period 6 instead of 11-12. Every legacy entry
+        kept its full API row in ``raw``, so re-parse that; if any entry cannot
+        be re-parsed, treat the whole file as a miss so the room is re-fetched.
+        """
+        migrated: List[RoomScheduleEntry] = []
+        for e in entries:
+            raw = e.get("raw") if isinstance(e, dict) else None
+            entry = RoomScheduleEntry.from_api(raw, cddm=cddm) if isinstance(raw, dict) else None
+            if entry is None:
+                return None
+            migrated.append(entry)
+        return migrated
 
     def _save_cache(self, cddm: str, xn: str, xq: str,
                     entries: List[RoomScheduleEntry]) -> None:
         cf = self._cache_file(cddm, xn, xq)
         cf.write_text(json.dumps({
+            "schema": CACHE_SCHEMA,
             "saved_at": time.time(),
             "entries": [e.__dict__ for e in entries],
         }, ensure_ascii=False))
