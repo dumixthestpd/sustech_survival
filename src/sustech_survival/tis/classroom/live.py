@@ -11,10 +11,10 @@ through TIS's hidden 选择场地 dialog and stored against a `cdkb`
 This module queries that hidden table via `cdkb/querycdkbList` and
 returns both registered courses AND borrowings as a unified schedule.
 
-Endpoint (verified 2026-06-28):
+Endpoint (verified 2026-06-28; RoleCode updated 2026-12-03):
     POST https://tis.sustech.edu.cn/cdkb/querycdkbList
     Body: {cddm: <room_code>, xn: <year>, xq: <1|2|3>}
-    Header: RoleCode: '00'  (any value, server only checks presence)
+    Header: RoleCode: resolved from /user/me (e.g. '01' for undergrad)
 
 Response: list of entries with fields:
     KCDM    — course code, or 'jy' for 借用 (borrowing)
@@ -22,14 +22,15 @@ Response: list of entries with fields:
               For courses: "【本/研/研本】COURSE_NAME[TEACHER][GROUP][N周][J1-J2节]".
     SKSJ_EN — purpose / English description
     XB      — internal sequence id (stable per entry, not the week)
-    KEY     — "xq{WEEKDAY}_jc{PERIOD}" — slot in the schedule grid
-              (weekday 1-7, period 1-12). Multiple entries can share a KEY
-              (different weeks, same day/period).
+    KEY     — "xq{WEEKDAY}_jc{BLOCK}" — slot in the schedule grid
+              (weekday 1-7, 2-period block 1-6 mapping to periods 1-12).
+              Multiple entries can share a KEY (different weeks, same day/block).
 
 Public API:
     from sustech_survival.tis.classroom.live import (
         LiveOccupancyClient, RoomScheduleEntry,
-        parse_sksj, parse_key, current_semester, now_to_tis_slot,
+        parse_sksj, parse_key, block_to_period_range,
+        resolve_role_code, current_semester, now_to_tis_slot,
     )
 
     client = LiveOccupancyClient()
@@ -49,6 +50,7 @@ import datetime as dt
 import json
 import re
 import time
+from collections.abc import MutableMapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
@@ -64,8 +66,73 @@ from sustech_survival.semester import Semester
 TIS_BASE = "https://tis.sustech.edu.cn"
 TIS_QUERY_ROOM_SCHEDULE_URL = f"{TIS_BASE}/cdkb/querycdkbList"
 TIS_DQ_XNXQ_URL = f"{TIS_BASE}/component/dq_xnxq"
+TIS_USER_ME_URL = f"{TIS_BASE}/user/me"
 
 DEFAULT_TTL = 3600  # 1 hour
+
+# On-disk cache layout. 2: period_start/period_end are small periods (1-12).
+# Files without "schema" predate that and store the KEY block number (1-6)
+# as period_start; LiveOccupancyClient._load_cache migrates them from "raw".
+CACHE_SCHEMA = 2
+
+
+def resolve_role_code(sess: requests.Session, *, default: str = "01") -> str:
+    """Resolve the current user's TIS ``RoleCode`` header via ``/user/me``.
+
+    Reuses ``sess.headers['RoleCode']`` when already populated with a non-empty
+    string, otherwise queries ``/user/me`` and extracts ``rolecode`` (or
+    ``role[0].jsdm``). Falls back to ``default`` on unparseable/mocked responses.
+
+    ``requests.Session.headers`` is a ``CaseInsensitiveDict`` (a
+    ``MutableMapping``, not a ``dict``), so the guards below must accept any
+    mutable mapping or real sessions would never reuse or cache the code.
+    """
+    hdrs = getattr(sess, "headers", None)
+    if not isinstance(hdrs, MutableMapping):
+        hdrs = None
+    if hdrs is not None:
+        existing = hdrs.get("RoleCode")
+        if isinstance(existing, str) and existing.strip():
+            return existing.strip()
+
+    try:
+        r = sess.get(TIS_USER_ME_URL, timeout=_net.service_timeout("tis"))
+        if getattr(r, "status_code", 200) != 200:
+            return default
+        data = r.json()
+    except Exception:
+        return default
+
+    content = data.get("content", data) if isinstance(data, dict) else {}
+    if not isinstance(content, dict):
+        return default
+
+    code: Optional[str] = None
+    rc = content.get("rolecode")
+    if isinstance(rc, list):
+        for item in rc:
+            if isinstance(item, str) and item.strip():
+                code = item.strip()
+                break
+    elif isinstance(rc, str) and rc.strip():
+        code = rc.strip()
+
+    if not code:
+        roles = content.get("role")
+        if isinstance(roles, list):
+            for role in roles:
+                if isinstance(role, dict):
+                    jsdm = role.get("jsdm")
+                    if isinstance(jsdm, str) and jsdm.strip():
+                        code = jsdm.strip()
+                        break
+
+    if not code:
+        return default
+
+    if hdrs is not None:
+        hdrs["RoleCode"] = code
+    return code
 
 
 # -- Manual TIS CAS login (mirrors classroom.py) -----------------------------
@@ -102,13 +169,22 @@ _SKSJ_PHONE_RE = re.compile(r"联系电话[:：]([0-9\-\s]+)")
 _SKSJ_TYPE_RE = re.compile(r"^【(借用|本|研|研本|本研|其他)】")
 # Extract course name [course_name][teacher][group]
 _SKSJ_COURSE_NAME_RE = re.compile(r"【[^\]]+】([^\[\n]+)\[")
+# Extract [J1-J2节] or [J1节] from course SKSJ text
+_SKSJ_PERIOD_RE = re.compile(r"\[(\d+)(?:-(\d+))?节\]")
 
-# KEY → (weekday, period)
+# KEY → (weekday, block)
 _KEY_RE = re.compile(r"^xq(\d+)_jc(\d+)$")
 
 
+def block_to_period_range(block: int) -> Tuple[int, int]:
+    """Map a TIS ``cdkb`` 2-period grid block (1-6) to small periods (1-12)."""
+    if 1 <= block <= 6:
+        return (2 * block - 1, 2 * block)
+    return (block, block)
+
+
 def parse_key(key: str) -> Optional[Tuple[int, int]]:
-    """Parse 'xq{W}_jc{P}' → (weekday, period). Returns None on bad format."""
+    """Parse 'xq{W}_jc{P}' → (weekday, block). Returns None on bad format."""
     if not key:
         return None
     m = _KEY_RE.match(key)
@@ -128,6 +204,8 @@ def parse_sksj(sksj: str) -> dict:
         borrower — str | None (for 借用)
         phone — str | None (for 借用)
         course_name — str | None (for courses)
+        period_start — int | None (from [J1-J2节] when present)
+        period_end — int | None (from [J1-J2节] when present)
         raw — str (the original SKSJ text, for display)
 
     The function is defensive — any missing field returns the default
@@ -137,7 +215,8 @@ def parse_sksj(sksj: str) -> dict:
         return {
             "type": "unknown", "weeks": [],
             "borrower": None, "phone": None,
-            "course_name": None, "raw": "",
+            "course_name": None, "period_start": None, "period_end": None,
+            "raw": "",
         }
 
     # Type from 【...】 prefix
@@ -173,12 +252,19 @@ def parse_sksj(sksj: str) -> dict:
     if m:
         phone = m.group(1).strip()
 
-    # Course name (for registered courses)
+    # Course name & explicit small-period range (for registered courses)
     course_name = None
     if entry_type != "borrowing":
         m = _SKSJ_COURSE_NAME_RE.search(sksj)
         if m:
             course_name = m.group(1).strip()
+
+    period_start: Optional[int] = None
+    period_end: Optional[int] = None
+    m = _SKSJ_PERIOD_RE.search(sksj)
+    if m:
+        period_start = int(m.group(1))
+        period_end = int(m.group(2) or m.group(1))
 
     return {
         "type": entry_type,
@@ -186,6 +272,8 @@ def parse_sksj(sksj: str) -> dict:
         "borrower": borrower,
         "phone": phone,
         "course_name": course_name,
+        "period_start": period_start,
+        "period_end": period_end,
         "raw": sksj,
     }
 
@@ -237,6 +325,11 @@ class RoomScheduleEntry:
     course_name: Optional[str] = None
     purpose: Optional[str] = None       # SKSJ_EN — English description / purpose
     sksj_text: str = ""                # original SKSJ text
+    period_end: Optional[int] = None   # 1-12 inclusive (defaults to period_start)
+
+    def __post_init__(self) -> None:
+        if self.period_end is None:
+            self.period_end = self.period_start
 
     @property
     def is_borrowing(self) -> bool:
@@ -250,6 +343,12 @@ class RoomScheduleEntry:
         """Is this entry active on (week, weekday)?"""
         return weekday == self.weekday and week in self.weeks
 
+    def overlaps(self, period_start: int, period_end: Optional[int] = None) -> bool:
+        """Does this entry's period range overlap with [period_start, period_end]?"""
+        pe = period_start if period_end is None else period_end
+        own_end = self.period_end if self.period_end is not None else self.period_start
+        return not (own_end < period_start or self.period_start > pe)
+
     @classmethod
     def from_api(cls, raw: dict, *, cddm: str) -> Optional["RoomScheduleEntry"]:
         if not raw:
@@ -258,13 +357,18 @@ class RoomScheduleEntry:
         parsed_key = parse_key(key)
         if not parsed_key:
             return None
-        weekday, period = parsed_key
+        weekday, jc_block = parsed_key
         parsed = parse_sksj(raw.get("SKSJ") or "")
+        if parsed["period_start"] is not None:
+            p_start = parsed["period_start"]
+            p_end = parsed["period_end"]
+        else:
+            p_start, p_end = block_to_period_range(jc_block)
         return cls(
             raw=raw,
             cddm=cddm,
             weekday=weekday,
-            period_start=period,
+            period_start=p_start,
             weeks=parsed["weeks"],
             type=parsed["type"],
             borrower=parsed["borrower"],
@@ -273,11 +377,12 @@ class RoomScheduleEntry:
             course_name=parsed["course_name"],
             purpose=raw.get("SKSJ_EN"),
             sksj_text=raw.get("SKSJ") or "",
+            period_end=p_end,
         )
 
     @property
     def when_str(self) -> str:
-        """Pretty '1-15周 周一 第3节'."""
+        """Pretty '1-15周 周一 第3-4节' (or '第3节' when single period)."""
         weeks = self.weeks
         if not weeks:
             week_str = "?"
@@ -288,7 +393,11 @@ class RoomScheduleEntry:
         else:
             week_str = ",".join(str(w) for w in weeks)
         day = DAY_NAMES_ZH[self.weekday] if 1 <= self.weekday <= 7 else f"day{self.weekday}"
-        return f"{week_str}周 {day} 第{self.period_start}节"
+        if self.period_end is not None and self.period_end != self.period_start:
+            p_str = f"第{self.period_start}-{self.period_end}节"
+        else:
+            p_str = f"第{self.period_start}节"
+        return f"{week_str}周 {day} {p_str}"
 
     def to_markdown(self) -> str:
         """Compact markdown rendering for CLI output."""
@@ -353,7 +462,11 @@ def current_period(time_h: int, time_m: int) -> Optional[int]:
 
 def current_semester(sess: requests.Session) -> Semester:
     """Query TIS for the current academic year + semester. Returns a Semester."""
-    r = sess.post(TIS_DQ_XNXQ_URL, headers={"RoleCode": "00"}, timeout=_net.service_timeout("tis"))
+    r = sess.post(
+        TIS_DQ_XNXQ_URL,
+        headers={"RoleCode": resolve_role_code(sess)},
+        timeout=_net.service_timeout("tis"),
+    )
     r.raise_for_status()
     data = r.json()
     content = data.get("content") or {}
@@ -551,14 +664,44 @@ class LiveOccupancyClient:
             payload = json.loads(cf.read_text())
         except Exception:
             return None
+        if not isinstance(payload, dict):
+            return None
         if time.time() - payload.get("saved_at", 0) > self.max_age:
             return None
-        return [RoomScheduleEntry(**e) for e in payload.get("entries", [])]
+        entries = payload.get("entries", [])
+        if not isinstance(entries, list):
+            return None
+        if payload.get("schema") != CACHE_SCHEMA:
+            return self._migrate_legacy_entries(entries, cddm)
+        try:
+            return [RoomScheduleEntry(**e) for e in entries]
+        except TypeError:
+            return None
+
+    @staticmethod
+    def _migrate_legacy_entries(entries: list, cddm: str) -> Optional[List[RoomScheduleEntry]]:
+        """Re-derive pre-schema-2 cache entries from their stored API rows.
+
+        Older caches stored ``period_start`` as the raw ``KEY`` block number
+        (``xq7_jc6`` → 6) with no ``period_end``, so loading them as-is would
+        report block 6 as small period 6 instead of 11-12. Every legacy entry
+        kept its full API row in ``raw``, so re-parse that; if any entry cannot
+        be re-parsed, treat the whole file as a miss so the room is re-fetched.
+        """
+        migrated: List[RoomScheduleEntry] = []
+        for e in entries:
+            raw = e.get("raw") if isinstance(e, dict) else None
+            entry = RoomScheduleEntry.from_api(raw, cddm=cddm) if isinstance(raw, dict) else None
+            if entry is None:
+                return None
+            migrated.append(entry)
+        return migrated
 
     def _save_cache(self, cddm: str, xn: str, xq: str,
                     entries: List[RoomScheduleEntry]) -> None:
         cf = self._cache_file(cddm, xn, xq)
         cf.write_text(json.dumps({
+            "schema": CACHE_SCHEMA,
             "saved_at": time.time(),
             "entries": [e.__dict__ for e in entries],
         }, ensure_ascii=False))
@@ -580,7 +723,8 @@ class LiveOccupancyClient:
         sess = self._ensure_session()
         r = sess.post(TIS_QUERY_ROOM_SCHEDULE_URL,
                       data={"cddm": cddm, "xn": xn, "xq": xq},
-                      headers={"RoleCode": "00"}, timeout=_net.service_timeout("tis"))
+                      headers={"RoleCode": resolve_role_code(sess)},
+                      timeout=_net.service_timeout("tis"))
         r.raise_for_status()
         raw_list = r.json() or []
         entries: List[RoomScheduleEntry] = []
@@ -612,7 +756,7 @@ class LiveOccupancyClient:
         """Entries active at (week, weekday, period) in a given room."""
         return [e for e in self.live_at(cddm, week=week, weekday=weekday,
                                          xn=xn, xq=xq)
-                if e.period_start == period]
+                if e.overlaps(period)]
 
     def now_occupied(self, cddm: str, *, week: int,
                      xn: Optional[str] = None, xq: Optional[str] = None

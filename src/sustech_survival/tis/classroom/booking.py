@@ -50,7 +50,12 @@ from typing import Any, Dict, List, Optional
 
 import requests
 
-from sustech_survival.tis.classroom.live import LiveOccupancyClient, TIS_BASE
+from sustech_survival.tis.classroom.live import (
+    LiveOccupancyClient,
+    TIS_BASE,
+    TIS_USER_ME_URL,
+    resolve_role_code,
+)
 from sustech_survival.semester import Semester
 from sustech_survival.tis.classroom._booking_time import BookingTime, Schedule
 from sustech_survival.consequence import (
@@ -63,6 +68,7 @@ from .booking_schema import (
     BorrowTimeSlot,
     PermissionResult,
     VenueOccupancySlot,
+    weeks_to_zc_bitmask,
 )
 
 
@@ -72,6 +78,8 @@ EP_YZKG = f"{TIS_BASE}/cdjy/yzkg"
 EP_SHZTLIST = f"{TIS_BASE}/cdjy/shztlist"
 EP_OCCUPANCY = f"{TIS_BASE}/cdjy/queryChangDiZhanYongShiJian"
 EP_CREATE = f"{TIS_BASE}/cdjy/addChangDiJieYongShenQing/1"
+EP_QUERY_ZC = f"{TIS_BASE}/cdjy/queryzcbykssjjssj"
+EP_USER_ME = TIS_USER_ME_URL
 
 # Workflow code for 场地借用
 WORKFLOW_CDJY = "CDJYLC"
@@ -147,13 +155,14 @@ class VenueBorrowClient:
         else:
             sess = self._sess
         sess.headers.setdefault("X-Requested-With", "XMLHttpRequest")
-        sess.headers.setdefault("RoleCode", "00")
+        if not (isinstance(sess.headers.get("RoleCode"), str) and sess.headers["RoleCode"].strip()):
+            sess.headers["RoleCode"] = resolve_role_code(sess)
         return sess
 
     # -- Internal: API call ------------------------------------------------
 
     def _post(
-        self, url: str, *, data: Optional[dict] = None, json_body: Optional[dict] = None
+        self, url: str, *, data: Optional[dict] = None, json_body: Any = None
     ) -> Any:
         sess = self.ensure_session()
         try:
@@ -202,21 +211,91 @@ class VenueBorrowClient:
         room_codes: Optional[List[str]] = None,
         weeks: Optional[List[int]] = None,
         weekday: Optional[int] = None,
+        zc: Optional[str] = None,
+        pylx: str = "1",
     ) -> List[VenueOccupancySlot]:
         """Query what times are busy for a set of rooms.
 
         Use this BEFORE creating an application to find available slots.
+        Sends the wire JSON array of ``PksjEntity`` entries expected by TIS.
         """
-        body: Dict[str, Any] = {"xn": semester.xn, "xq": semester.xq}
-        if room_codes:
-            body["cddms"] = room_codes
-        if weeks:
-            body["zcs"] = weeks
-        if weekday is not None:
-            body["xqj"] = weekday
+        zc_mask = zc if zc is not None else (weeks_to_zc_bitmask(weeks) if weeks else "")
+        codes = room_codes or [""]
+        body = [
+            {
+                "xn": semester.xn,
+                "xq": semester.xq,
+                "zc": zc_mask,
+                "pylx": str(pylx),
+                "cddm": code,
+                "mxid": "",
+            }
+            for code in codes
+        ]
         raw = self._post(EP_OCCUPANCY, json_body=body)
+        if isinstance(raw, dict):
+            code = raw.get("code")
+            if code is not None:
+                try:
+                    if int(code) not in (0, 200):
+                        raise BorrowError(
+                            f"query venue occupancy: code={code} msg={raw.get('msg')!r}"
+                        )
+                except (ValueError, TypeError):
+                    pass
         content = _strip_envelope(raw)
-        return [VenueOccupancySlot.from_api(r) for r in _extract_rows(content)]
+        slots = [VenueOccupancySlot.from_api(r) for r in _extract_rows(content)]
+        if weekday is not None:
+            slots = [s for s in slots if s.weekday == weekday]
+        return slots
+
+    def query_week_bitmask(
+        self,
+        *,
+        semester: Semester,
+        start_date: str,
+        end_date: Optional[str] = None,
+    ) -> str:
+        """Query TIS for the 34-char ``ZC`` week bitmask covering ``start_date..end_date``."""
+        raw = self._post(
+            EP_QUERY_ZC,
+            data={
+                "xn": semester.xn,
+                "xq": semester.xq,
+                "ksrq": start_date,
+                "jsrq": end_date or start_date,
+            },
+        )
+        if isinstance(raw, dict):
+            return str(raw.get("ZC") or "")
+        return ""
+
+    def fetch_user_profile(self) -> Dict[str, Any]:
+        """Fetch current applicant profile fields from TIS ``/user/me``."""
+        sess = self.ensure_session()
+        try:
+            r = sess.get(EP_USER_ME, timeout=_net.service_timeout("tis"))
+        except requests.RequestException as e:
+            raise BorrowError(f"Network error calling {EP_USER_ME}: {e}") from e
+
+        if _looks_off_campus(r):
+            raise BorrowError(
+                f"{EP_USER_ME}: appears off-campus (SUSTech firewall 403). "
+                "Connect to campus Wi-Fi or VPN and retry."
+            )
+        if r.status_code != 200:
+            raise BorrowError(
+                f"{EP_USER_ME}: HTTP {r.status_code}, body={r.text[:200]!r}"
+            )
+        try:
+            payload = r.json()
+        except (ValueError, json.JSONDecodeError) as e:
+            raise BorrowError(f"{EP_USER_ME}: invalid JSON: {e}") from e
+        content = payload.get("content", payload) if isinstance(payload, dict) else {}
+        if not isinstance(content, dict):
+            return {}
+        keys = ("xm", "xm_en", "yhdm", "bmmc", "bmmc_en", "bmdm", "lxdh", "rolecode")
+        return {k: content.get(k) for k in keys if k in content}
 
     # -- Create application (the one real action) --------------------------
 
@@ -401,6 +480,7 @@ __all__ = [
     "EP_SHZTLIST",
     "EP_OCCUPANCY",
     "EP_CREATE",
+    "EP_QUERY_ZC",
     "_strip_envelope",
     "_extract_rows",
 ]

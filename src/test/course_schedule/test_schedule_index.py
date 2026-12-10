@@ -412,3 +412,12 @@ def test_experiment_date_singular_alias_exists(monkeypatch):
     a = ed("有机", week=13, as_of=date(2026, 6, 7))
     b = eds("有机", week=13, as_of=date(2026, 6, 7))
     assert a == b
+
+
+def test_course_schedule_semester_label_mapping():
+    assert CourseSchedule._label_from_xnxq("2025-2026", "1") == "2025 Fall"
+    assert CourseSchedule._label_from_xnxq("2025-2026", "2") == "2026 Spring"
+    # 2026-2027 Fall is not in ACADEMIC_CALENDARS yet — must NOT map to 2025 Fall
+    assert CourseSchedule._label_from_xnxq("2026-2027", "1") is None
+    assert CourseSchedule._resolve_semester_start("2025-2026", "1") == date(2025, 9, 1)
+    assert CourseSchedule._resolve_semester_start("2025-2026", "2") == date(2026, 2, 24)

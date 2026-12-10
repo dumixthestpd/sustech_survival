@@ -33,7 +33,7 @@ from typing import Dict, List, Optional, Tuple
 import requests
 
 from ...semester import Semester
-from .live import LiveOccupancyClient, RoomScheduleEntry, live as _live_default
+from .live import LiveOccupancyClient, RoomScheduleEntry, live as _live_default, resolve_role_code
 from .schema import Room, ScheduleSlot
 
 
@@ -151,6 +151,18 @@ class ClassroomOccupancy:
         self._slots: Optional[List[ScheduleSlot]] = None
         self._rooms: Optional[Dict[str, Room]] = None
         self._live_client: LiveOccupancyClient = live_client or _live_default()
+
+    @property
+    def semester(self) -> Semester:
+        return self._sem
+
+    @property
+    def xn(self) -> str:
+        return self._sem.xn
+
+    @property
+    def xq(self) -> str:
+        return self._sem.xq
 
     # -- Cache management -----------------------------------------------------
 
@@ -415,7 +427,7 @@ class ClassroomOccupancy:
             r = live_sess.post(
                 "https://tis.sustech.edu.cn/component/queryDiDian",
                 data=params,
-                headers={"RoleCode": "00"},
+                headers={"RoleCode": resolve_role_code(live_sess)},
                 timeout=_net.service_timeout("tis"),
             )
             if not r.text.strip():
@@ -431,8 +443,9 @@ class ClassroomOccupancy:
             if len(all_rooms) >= data.get("total", 0):
                 break
             time.sleep(0.3)
-        cf.write_text(json.dumps({"saved_at": time.time(), "rooms": all_rooms},
-                                ensure_ascii=False))
+        if all_rooms:
+            cf.write_text(json.dumps({"saved_at": time.time(), "rooms": all_rooms},
+                                    ensure_ascii=False))
         return all_rooms
 
     def _room_code_for_name(self, name: str) -> Optional[str]:
@@ -486,7 +499,7 @@ class ClassroomOccupancy:
                           period: int) -> List[RoomScheduleEntry]:
         """Live entries active at (week, day, period) in the named room."""
         return [e for e in self.live_occupancy(room_name, week, day)
-                if e.period_start == period]
+                if e.overlaps(period)]
 
     def live_rooms_occupied_at(self, *, week: int, day: int, period: int,
                                min_capacity: Optional[int] = None
@@ -512,7 +525,7 @@ class ClassroomOccupancy:
             except Exception:
                 continue
             hits = [e for e in entries
-                    if e.active_on(week, day) and e.period_start == period]
+                    if e.active_on(week, day) and e.overlaps(period)]
             if hits:
                 out.append((mc, hits))
         return out
@@ -542,17 +555,10 @@ class ClassroomOccupancy:
                 entries = self._live_client.query_room(dm, xn=self._sem.xn, xq=self._sem.xq)
             except Exception:
                 continue
-            busy = False
-            for e in entries:
-                if e.active_on(week, day):
-                    if not (e.period_start > period_end or
-                            e.period_start + 0 < period_start):
-                        # e is a single-period entry — only checks period_start.
-                        # For multi-period entries we'd need the underlying API
-                        # to expose end period; for now this matches TIS's
-                        # granularity.
-                        busy = True
-                        break
+            busy = any(
+                e.active_on(week, day) and e.overlaps(period_start, period_end)
+                for e in entries
+            )
             if not busy:
                 out.append(mc)
         return sorted(out)

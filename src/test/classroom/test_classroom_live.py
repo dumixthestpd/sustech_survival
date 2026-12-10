@@ -26,12 +26,14 @@ from sustech_survival.tis.classroom.live import (
     RoomScheduleEntry,
     _first_full_week_start,
     _expand_week_pattern,
+    block_to_period_range,
     current_period,
     current_semester,
     current_week,
     current_weekday_and_period,
     parse_key,
     parse_sksj,
+    resolve_role_code,
 )
 from sustech_survival.tis.classroom.classroom import (
     BUILDING_ALIASES,
@@ -143,7 +145,11 @@ class TestRoomScheduleEntry:
         assert e is not None
         assert e.is_borrowing
         assert e.weekday == 7
-        assert e.period_start == 6
+        assert e.period_start == 11
+        assert e.period_end == 12
+        assert e.overlaps(11)
+        assert e.overlaps(12)
+        assert not e.overlaps(6)
         assert e.weeks == [17]
         assert e.borrower == "李四"
         assert e.phone == "13811112222"
@@ -161,11 +167,19 @@ class TestRoomScheduleEntry:
         assert e.is_course
         assert e.course_code == "MA111"
         assert e.course_name == "高等代数 II"
+        assert e.period_start == 5
+        assert e.period_end == 6
         assert e.weeks == [14]
 
     def test_from_api_invalid_key(self):
         raw = {"KCDM": "x", "SKSJ": "x", "KEY": "invalid"}
         assert RoomScheduleEntry.from_api(raw, cddm="X") is None
+
+    def test_block_to_period_range(self):
+        assert block_to_period_range(1) == (1, 2)
+        assert block_to_period_range(5) == (9, 10)
+        assert block_to_period_range(6) == (11, 12)
+        assert block_to_period_range(9) == (9, 9)
 
     def test_active_on(self):
         e = RoomScheduleEntry(
@@ -177,6 +191,18 @@ class TestRoomScheduleEntry:
         assert not e.active_on(4, 3)  # not in weeks
         assert not e.active_on(3, 4)  # wrong weekday
 
+    def test_overlaps(self):
+        e = RoomScheduleEntry(
+            raw={}, cddm="X", weekday=3, period_start=9, period_end=10,
+            weeks=[5], type="borrowing",
+        )
+        assert e.overlaps(9)
+        assert e.overlaps(10)
+        assert e.overlaps(8, 9)
+        assert e.overlaps(10, 11)
+        assert not e.overlaps(7, 8)
+        assert not e.overlaps(11, 12)
+
     def test_when_str_single_week(self):
         e = RoomScheduleEntry(
             raw={}, cddm="X", weekday=3, period_start=5,
@@ -186,10 +212,10 @@ class TestRoomScheduleEntry:
 
     def test_when_str_range(self):
         e = RoomScheduleEntry(
-            raw={}, cddm="X", weekday=7, period_start=6,
+            raw={}, cddm="X", weekday=7, period_start=11, period_end=12,
             weeks=list(range(1, 16)), type="course",
         )
-        assert e.when_str == "1-15周 周日 第6节"
+        assert e.when_str == "1-15周 周日 第11-12节"
 
 
 # -- Time helpers ------------------------------------------------------------
@@ -295,6 +321,176 @@ class TestLiveOccupancyClientMocked:
         cdkb_calls = sum(1 for call in mock_session.post.call_args_list
                           if 'cdkb' in str(call))
         assert cdkb_calls == 1
+
+    def test_live_during_period_matches_block_periods(self, mock_session, tmp_path):
+        client = LiveOccupancyClient(cache_dir=tmp_path / "classroom" / "live")
+        client._sess = mock_session
+        # xq7_jc6 maps to periods 11-12, not 6
+        assert len(client.live_during_period("YJ-123", week=17, weekday=7, period=11, xn="2025-2026", xq="2")) == 1
+        assert len(client.live_during_period("YJ-123", week=17, weekday=7, period=12, xn="2025-2026", xq="2")) == 1
+        assert len(client.live_during_period("YJ-123", week=17, weekday=7, period=6, xn="2025-2026", xq="2")) == 0
+        # xq6_jc3 [5-6节] matches periods 5 and 6
+        assert len(client.live_during_period("YJ-123", week=14, weekday=6, period=5, xn="2025-2026", xq="2")) == 1
+        assert len(client.live_during_period("YJ-123", week=14, weekday=6, period=6, xn="2025-2026", xq="2")) == 1
+
+    # A cache file exactly as the pre-fix client wrote it: no "schema", the
+    # KEY block number stored as period_start, no period_end field.
+    LEGACY_BLOCK6_RAW = {
+        "KCDM": "jy",
+        "SKSJ": "【借用】[17周]\n使用人:李四\n联系电话:13811112222",
+        "SKSJ_EN": "招生活动", "XB": 19, "KEY": "xq7_jc6",
+    }
+    LEGACY_BLOCK6_ENTRY = {
+        "raw": LEGACY_BLOCK6_RAW, "cddm": "YJ-123", "weekday": 7,
+        "period_start": 6, "weeks": [17], "type": "borrowing",
+        "borrower": "李四", "phone": "13811112222", "course_code": "jy",
+        "course_name": None, "purpose": "招生活动",
+        "sksj_text": LEGACY_BLOCK6_RAW["SKSJ"],
+    }
+
+    def _write_cache(self, cache_dir, payload):
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        (cache_dir / "2025-2026_2_YJ-123.json").write_text(
+            json.dumps(payload, ensure_ascii=False))
+
+    def test_migrates_legacy_block6_cache_entry(self, tmp_path):
+        cache_dir = tmp_path / "classroom" / "live"
+        self._write_cache(cache_dir, {
+            "saved_at": 9999999999,
+            "entries": [self.LEGACY_BLOCK6_ENTRY],
+        })
+        client = LiveOccupancyClient(cache_dir=cache_dir)
+        client._ensure_session = MagicMock(side_effect=AssertionError("must not refetch"))
+        entries = client.query_room("YJ-123", xn="2025-2026", xq="2")
+        assert len(entries) == 1
+        assert (entries[0].period_start, entries[0].period_end) == (11, 12)
+        assert entries[0].borrower == "李四"
+        # The legacy block number must no longer read as small period 6.
+        kwargs = dict(week=17, weekday=7, xn="2025-2026", xq="2")
+        assert client.live_during_period("YJ-123", period=6, **kwargs) == []
+        assert len(client.live_during_period("YJ-123", period=11, **kwargs)) == 1
+        assert len(client.live_during_period("YJ-123", period=12, **kwargs)) == 1
+
+    def test_unmigratable_legacy_cache_is_a_miss(self, tmp_path):
+        cache_dir = tmp_path / "classroom" / "live"
+        entry = dict(self.LEGACY_BLOCK6_ENTRY, raw={})
+        self._write_cache(cache_dir, {"saved_at": 9999999999, "entries": [entry]})
+        client = LiveOccupancyClient(cache_dir=cache_dir)
+        assert client._load_cache("YJ-123", "2025-2026", "2") is None
+
+    def test_saved_cache_round_trips_with_schema(self, mock_session, tmp_path):
+        cache_dir = tmp_path / "classroom" / "live"
+        client = LiveOccupancyClient(cache_dir=cache_dir)
+        client._sess = mock_session
+        client.query_room("YJ-123", xn="2025-2026", xq="2", use_cache=False)
+        payload = json.loads((cache_dir / "2025-2026_2_YJ-123.json").read_text())
+        assert payload["schema"] == 2
+        loaded = client._load_cache("YJ-123", "2025-2026", "2")
+        assert [(e.period_start, e.period_end) for e in loaded] == [(11, 12), (5, 6)]
+
+
+class TestResolveRoleCode:
+    def test_from_user_me_list(self):
+        sess = MagicMock()
+        sess.headers = {}
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = {"rolecode": ["01"], "role": [{"jsdm": "01"}]}
+        sess.get.return_value = resp
+        assert resolve_role_code(sess) == "01"
+        assert sess.headers["RoleCode"] == "01"
+        # Cached in headers on second call
+        sess.get.reset_mock()
+        assert resolve_role_code(sess) == "01"
+        sess.get.assert_not_called()
+
+    def test_from_user_me_envelope_role_fallback(self):
+        sess = MagicMock()
+        sess.headers = {}
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = {"code": 200, "content": {"role": [{"jsdm": "02"}]}}
+        sess.get.return_value = resp
+        assert resolve_role_code(sess) == "02"
+        assert sess.headers["RoleCode"] == "02"
+
+    def test_real_requests_session_headers_are_reused_and_cached(self):
+        import requests
+
+        sess = requests.Session()
+        assert not isinstance(sess.headers, dict)  # CaseInsensitiveDict
+        resp = MagicMock(status_code=200)
+        resp.json.return_value = {"rolecode": ["01"]}
+        sess.get = MagicMock(return_value=resp)  # no network
+
+        assert resolve_role_code(sess) == "01"
+        assert resolve_role_code(sess) == "01"
+        assert sess.get.call_count == 1
+        assert sess.headers["RoleCode"] == "01"
+        assert sess.headers["rolecode"] == "01"
+
+    def test_real_requests_session_preset_header_skips_user_me(self):
+        import requests
+
+        sess = requests.Session()
+        sess.headers["RoleCode"] = "02"
+        sess.get = MagicMock()
+        assert resolve_role_code(sess) == "02"
+        sess.get.assert_not_called()
+
+    def test_current_semester_uses_resolved_role_code(self):
+        sess = MagicMock()
+        sess.headers = {}
+        me_resp = MagicMock(status_code=200)
+        me_resp.json.return_value = {"rolecode": ["01"]}
+        sess.get.return_value = me_resp
+        sem_resp = MagicMock(status_code=200)
+        sem_resp.json.return_value = {"content": {"XN": "2026-2027", "XQ": "1"}}
+        sess.post.return_value = sem_resp
+
+        sem = current_semester(sess)
+        assert sem.xn == "2026-2027"
+        assert sem.xq == "1"
+        assert sess.post.call_args.kwargs["headers"]["RoleCode"] == "01"
+
+
+class TestClassroomOccupancyLiveIntegration:
+    def test_live_rooms_free_at_and_didian_no_empty_cache(self, tmp_path, monkeypatch):
+        live_sess = MagicMock()
+        live_sess.headers = {"RoleCode": "01"}
+        # First _query_didian_catalog call returns empty; must NOT cache empty list
+        empty_resp = MagicMock(text="", status_code=200)
+        live_sess.post.return_value = empty_resp
+
+        lc = LiveOccupancyClient(cache_dir=tmp_path / "live")
+        lc._sess = live_sess
+        co = ClassroomOccupancy(
+            xn="2026-2027", xq="1", live_client=lc, cache_dir=tmp_path,
+        )
+        monkeypatch.setattr(co._cache_helper, "cache_path", lambda *parts: tmp_path.joinpath(*parts))
+        assert co._query_didian_catalog() == []
+        assert not (tmp_path / "classroom" / "live" / "didian_2026-2027_1.json").exists()
+
+        # Now return one room and verify live_rooms_free_at checks period_end overlap
+        didian_resp = MagicMock(
+            text='{"list":[{"dm":"YJ-227","mc":"一教227","zws":60}],"total":1}',
+            status_code=200,
+        )
+        didian_resp.json.return_value = {
+            "list": [{"dm": "YJ-227", "mc": "一教227", "zws": 60}],
+            "total": 1,
+        }
+        cdkb_resp = MagicMock(text="[...]", status_code=200)
+        cdkb_resp.json.return_value = [{
+            "KCDM": "jy",
+            "SKSJ": "【借用】[13周]\n使用人:\n联系电话:13800000000",
+            "KEY": "xq7_jc5",
+        }]
+        live_sess.post.side_effect = [didian_resp, cdkb_resp]
+
+        # xq7_jc5 covers periods 9-10 -> period 10 is busy, period 11 is free
+        assert co.live_rooms_free_at(week=13, day=7, period_start=10, period_end=10) == []
+        assert co.live_rooms_free_at(week=13, day=7, period_start=11, period_end=11) == ["一教227"]
+        assert co.xn == "2026-2027"
+        assert co.xq == "1"
 
 
 # -- Building name aliases (verified 2026-06-28) -----------------------------

@@ -166,10 +166,12 @@ def now(room, as_json):
 @click.option("--start-date", default=None, help="Start date YYYY-MM-DD")
 @click.option("--end-date", default=None, help="End date YYYY-MM-DD")
 @click.option("--applicant-name", default=None)
+@click.option("--applicant-name-en", default=None)
 @click.option("--applicant-phone", default=None)
 @click.option("--applicant-id", default=None)
 @click.option("--applicant-dept", default=None)
 @click.option("--applicant-dept-en", default=None)
+@click.option("--applicant-dept-code", default=None)
 @click.option("--user-name", default=None)
 @click.option("--user-phone", default=None)
 @click.option("--no-media", is_flag=True, default=False)
@@ -184,9 +186,9 @@ def now(room, as_json):
 @click.option("--yes", is_flag=True, help="Skip confirmation prompt (with --commit).")
 def book(room, day, periods, clock_start, clock_end, week, headcount,
          purpose, campus, start_date, end_date, applicant_name,
-         applicant_phone, applicant_id, applicant_dept, applicant_dept_en,
-         user_name, user_phone, no_media, tiered, movable_seats,
-         save, commit, yes):
+         applicant_name_en, applicant_phone, applicant_id, applicant_dept,
+         applicant_dept_en, applicant_dept_code, user_name, user_phone,
+         no_media, tiered, movable_seats, save, commit, yes):
     """Submit a venue-borrowing application (dry-run by default)."""
     argv = ["book",
             "--room", room,
@@ -204,10 +206,12 @@ def book(room, day, periods, clock_start, clock_end, week, headcount,
     argv += _opt("start-date", start_date)
     argv += _opt("end-date", end_date)
     argv += _opt("applicant-name", applicant_name)
+    argv += _opt("applicant-name-en", applicant_name_en)
     argv += _opt("applicant-phone", applicant_phone)
     argv += _opt("applicant-id", applicant_id)
     argv += _opt("applicant-dept", applicant_dept)
     argv += _opt("applicant-dept-en", applicant_dept_en)
+    argv += _opt("applicant-dept-code", applicant_dept_code)
     argv += _opt("user-name", user_name)
     argv += _opt("user-phone", user_phone)
     if no_media:

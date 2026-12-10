@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import List, Optional
+from typing import Iterable, List, Optional, Union
 
 from sustech_survival.semester import Semester
 
@@ -595,6 +595,80 @@ def _detail_to_api(d: BorrowDetail, semester_key: str = "",
 # -- Venue occupancy entry (queryChangDiZhanYongShiJian) ----------------------
 
 
+def _parse_week_numbers(weeks: Union[str, Iterable[int]]) -> List[int]:
+    """Parse week ints from a 34-char bitmask, range string, or iterable."""
+    if isinstance(weeks, str):
+        s = weeks.strip()
+        if not s:
+            return []
+        if len(s) >= 20 and set(s) <= {"0", "1"}:
+            return [i for i, ch in enumerate(s) if i > 0 and ch == "1"]
+        out: List[int] = []
+        for token in re.split(r"[\s,]+", s):
+            if not token:
+                continue
+            if "-" in token:
+                try:
+                    a_str, b_str = token.split("-", 1)
+                    a, b = int(a_str), int(b_str)
+                    lo, hi = (a, b) if a <= b else (b, a)
+                    out.extend(range(lo, hi + 1))
+                except (ValueError, TypeError):
+                    continue
+            else:
+                try:
+                    out.append(int(token))
+                except (ValueError, TypeError):
+                    continue
+        return sorted(set(w for w in out if w > 0))
+    out = []
+    for item in weeks:
+        try:
+            w = int(item)
+            if w > 0:
+                out.append(w)
+        except (ValueError, TypeError):
+            continue
+    return sorted(set(out))
+
+
+def weeks_to_zc_bitmask(weeks: Union[str, Iterable[int]], *, length: int = 34) -> str:
+    """Encode weeks into TIS's 34-char binary ``zc`` bitmask (1-based index).
+
+    Strings that already look like a >=20-char 0/1 bitmask pass through unchanged.
+    """
+    if isinstance(weeks, str):
+        s = weeks.strip()
+        if not s:
+            return ""
+        if len(s) >= 20 and set(s) <= {"0", "1"}:
+            return s
+    nums = [w for w in _parse_week_numbers(weeks) if 1 <= w < length]
+    if not nums:
+        return ""
+    bits = ["0"] * length
+    for w in nums:
+        bits[w] = "1"
+    return "".join(bits)
+
+
+def format_week_range(weeks: Union[str, Iterable[int]]) -> str:
+    """Format weeks into compact TIS ``qsjsz`` form (e.g. ``'5-8'`` or ``'13'``)."""
+    nums = _parse_week_numbers(weeks)
+    if not nums:
+        return ""
+    ranges: List[str] = []
+    start = end = nums[0]
+    for w in nums[1:]:
+        if w == end + 1:
+            end = w
+        else:
+            ranges.append(f"{start}-{end}" if start != end else str(start))
+            start = end = w
+    ranges.append(f"{start}-{end}" if start != end else str(start))
+    return ",".join(ranges)
+
+
 @dataclass
 class VenueOccupancySlot:
     """One row from ``cdjy/queryChangDiZhanYongShiJian``."""
@@ -604,16 +678,23 @@ class VenueOccupancySlot:
     period_end: int = 0
     week_pattern: str = ""
     label: str = ""
+    occupancy_type: str = ""
+    start_time: str = ""
+    end_time: str = ""
 
     @classmethod
     def from_api(cls, raw: dict) -> "VenueOccupancySlot":
+        occ_type = str(raw.get("zylx") or "")
         return cls(
             room_code=str(raw.get("cddm") or ""),
             weekday=_to_int(raw.get("xqj")),
             period_start=_to_int(raw.get("ksjc") or raw.get("jc")),
             period_end=_to_int(raw.get("jsjc") or raw.get("jc")),
             week_pattern=str(raw.get("zcbds") or raw.get("zc") or ""),
-            label=str(raw.get("label") or raw.get("mc") or ""),
+            label=str(raw.get("label") or raw.get("mc") or occ_type or ""),
+            occupancy_type=occ_type,
+            start_time=str(raw.get("kssj") or ""),
+            end_time=str(raw.get("jssj") or ""),
         )
 
 
@@ -629,14 +710,7 @@ def _weekday_to_date(week: int, weekday: int, semester: Semester) -> tuple[str, 
     """
     try:
         from sustech_survival.context import ACADEMIC_CALENDARS
-        cal_key = f"{semester.xn} {'Spring' if semester.xq == '2' else 'Summer' if semester.xq == '3' else 'Fall' if semester.xq == '1' else ''}"
-        cal = ACADEMIC_CALENDARS.get(cal_key)  # type: ignore[arg-type]
-        if not cal:
-            # Try shorter key
-            for k, v in ACADEMIC_CALENDARS.items():
-                if semester.xn in k:
-                    cal = v
-                    break
+        cal = ACADEMIC_CALENDARS.get(semester.human)
         if not cal:
             return ("", "")
         from datetime import datetime, timedelta
@@ -682,10 +756,12 @@ def build_booking(
     *,
     # Person
     applicant_name: str = "",
+    applicant_name_en: str = "",
     applicant_phone: str = "",
     applicant_id: str = "",
     applicant_dept: str = "",
     applicant_dept_en: str = "",
+    applicant_dept_code: str = "",
     user_name: str = "",
     user_phone: str = "",
     user_dept_code: str = "",
@@ -740,14 +816,12 @@ def build_booking(
         # Auto-fill dates from week/weekday if not provided
         sd = t.start_date
         ed = t.end_date
-        if not sd and t.week and t.weekday:
-            w = 0
-            try:
-                w = int(t.week.split()[0])
-            except (ValueError, IndexError):
-                pass
-            if w > 0:
-                sd, ed = _weekday_to_date(w, t.weekday, semester)
+        week_nums = _parse_week_numbers(t.week) if t.week else []
+        if not sd and week_nums and t.weekday:
+            sd, ed = _weekday_to_date(week_nums[0], t.weekday, semester)
+
+        zc_bitmask = weeks_to_zc_bitmask(t.week) if t.week else ""
+        qsjsz_str = t.week_range or format_week_range(t.week) or t.week
 
         detail = BorrowDetail(
             seq=i + 1,
@@ -757,8 +831,8 @@ def build_booking(
             purpose=purpose,
             start_date=sd,
             end_date=ed,
-            week_bitmask=t.week,
-            week_range=t.week_range or t.week,
+            week_bitmask=zc_bitmask,
+            week_range=qsjsz_str,
             zysfkyd=movable_seats,
             sfjtjs=tiered,
             sfsysb=sfsysb_val,
@@ -767,7 +841,7 @@ def build_booking(
                 weekday=t.weekday,
                 period_start=t.period_start,
                 period_end=t.period_end,
-                week_pattern=t.week,
+                week_pattern=qsjsz_str,
             )],
         )
         details.append(detail)
@@ -779,14 +853,16 @@ def build_booking(
 
     app = BorrowApplication(
         applicant_name=applicant_name,
+        applicant_name_en=applicant_name_en,
         applicant_phone=applicant_phone,
         applicant_employee_id=applicant_id,
         applicant_dept=applicant_dept,
         applicant_dept_en=applicant_dept_en,
+        applicant_dept_code=applicant_dept_code,
         user_name=user_name or applicant_name,
         user_phone=user_phone or applicant_phone,
         user_employee_id=applicant_id,
-        user_dept_code=user_dept_code,
+        user_dept_code=user_dept_code or applicant_dept_code,
         semester=semester,
         campus=campus,
         headcount=headcount,
@@ -826,4 +902,6 @@ __all__ = [
     "_fmt_dt",
     "_to_int",
     "build_booking",
+    "format_week_range",
+    "weeks_to_zc_bitmask",
 ]
