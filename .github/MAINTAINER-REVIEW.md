@@ -5,6 +5,20 @@ The `SUSTech contribution eligibility` check runs trusted default-branch code af
 `Test Suite` completes. It never checks out a fork, executes PR code, or consumes
 workflow artifacts. Issue events only classify reports; they do not close them.
 
+## Official Dependabot
+
+The GitHub.com account `dependabot[bot]` (ID49699333, type `Bot`) on a
+same-repository `dependabot/` branch uses an automation exception, not a human
+campus-affiliation record. Inspect the diff and compatibility first, then add its
+current head to `SUSTECH_VALIDATED_PRS` with `mode: "not-applicable"`, an opaque
+`reference` and a non-empty dependency-only review `reason`. It does not need a
+human identity reference or an author checkbox. Updated heads invalidate this record.
+CI and the independent code-review requirement are unchanged. Other bots do not qualify.
+
+If a completed PR workflow has no PR association, the gate also checks the current
+open PR heads in this repository. Stale, closed and foreign heads remain excluded.
+An unmatched obsolete run is logged explicitly instead of implying a current PR passed.
+
 ## Accept a contributor once
 
 Review the public GitHub SUSTech statement or privately supplied campus identity.
@@ -70,8 +84,9 @@ gh workflow run contribution-policy.yml -f kind=pull_request -f number=123
 It also runs automatically after every PR test run. Old workflow completions
 cannot validate a different current head. CI and the existing required review
 remain separate from the eligibility check. Do not use admin bypass to merge an
-unaccepted external author; owner administrative changes are the only gate
-exception. Owner functional changes still require appropriate live verification.
+unaccepted external author. Owner administrative changes and the narrowly reviewed
+official Dependabot case above are separate exceptions. Owner functional changes
+still require appropriate live verification.
 
 ## Issues and priority
 

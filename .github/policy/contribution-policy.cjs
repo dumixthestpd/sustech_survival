@@ -28,9 +28,25 @@ function checked(body, statement) {
     && line.replace(/^\s*- \[[xX]\] /, '').trim() === statement);
 }
 
+// GitHub.com official account, verified through the users API. A display name is insufficient.
+function officialDependabot(pr) {
+  return pr.user?.login === 'dependabot[bot]' && pr.user?.id === 49699333
+    && pr.user?.type === 'Bot' && pr.head?.ref?.startsWith('dependabot/')
+    && typeof pr.base?.repo?.full_name === 'string'
+    && pr.head?.repo?.full_name === pr.base.repo.full_name;
+}
+
 function eligibility(pr, owner, contributors, validations) {
   if (pr.user.login.toLowerCase() === owner.toLowerCase()) {
     return { ok: true, reason: 'Repository owner exception; no claim of logged-in testing.' };
+  }
+  if (officialDependabot(pr)) {
+    const record = Object.hasOwn(validations, String(pr.number)) && validations[String(pr.number)];
+    const reviewed = record && record.head_sha === pr.head.sha && record.mode === 'not-applicable'
+      && REF.test(record.reference || '') && typeof record.reason === 'string' && record.reason.trim();
+    return reviewed
+      ? { ok: true, reason: 'Official Dependabot identity and exact-head dependency-only review recorded; CI and code review remain required.' }
+      : { ok: false, reason: 'Official Dependabot needs an exact-head dependency-only maintainer review; human campus identity is not applicable.' };
   }
   const author = member(pr.user.login, contributors);
   if (!author) return { ok: false, reason: 'First-contribution SUSTech affiliation review is required.' };
@@ -103,6 +119,14 @@ async function run({ github, context, core, env }) {
     if (!prs.length) prs = await github.paginate(github.rest.repos.listPullRequestsAssociatedWithCommit, {
       ...repo, commit_sha: run.head_sha, per_page: 100,
     });
+    if (!prs.length) {
+      // Fork PRs can be absent from both association APIs. Match current heads
+      // using trusted repository metadata; never check out or execute fork code.
+      const open = await github.paginate(github.rest.pulls.list, { ...repo, state: 'open', per_page: 100 });
+      const target = `${repo.owner}/${repo.repo}`.toLowerCase();
+      prs = open.filter(pr => pr.state === 'open' && pr.head?.sha === run.head_sha
+        && pr.base?.repo?.full_name?.toLowerCase() === target);
+    }
     kind = 'pull_request';
     numbers = prs.map(pr => pr.number);
   } else if (context.eventName === 'issues') {
@@ -138,6 +162,10 @@ async function run({ github, context, core, env }) {
     }
   }
   if (forcedFailure) throw new Error(forcedFailure);
+  if (!numbers.length) {
+    core.info('No current open pull request matches this completed run; no unrelated head was changed.');
+    return;
+  }
   core.info('Contribution policy evaluation completed; no identity documents processed.');
 }
 
