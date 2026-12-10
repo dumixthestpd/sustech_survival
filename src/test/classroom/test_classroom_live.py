@@ -453,6 +453,62 @@ class TestResolveRoleCode:
 
 
 class TestClassroomOccupancyLiveIntegration:
+    @pytest.mark.parametrize("semester", [Semester("2026-2027", "1"), Semester("2025-2026", "2")])
+    def test_didian_indexed_semester_payload_resolves_rooms_and_reuses_cache(
+        self, tmp_path, monkeypatch, semester,
+    ):
+        live_sess = MagicMock()
+        live_sess.headers = {"RoleCode": "01"}
+        rooms = [{"dm": f"FIX-{i}", "mc": f"测试教室{i}", "zws": "40"} for i in range(50)]
+        rooms.append({"dm": "FIX-ZH102", "mc": "智华楼102", "zws": "60", "kxzc": "1" * 34})
+
+        def catalog_response(url, *, data, headers, timeout):
+            assert url == "https://tis.sustech.edu.cn/component/queryDiDian"
+            assert headers["RoleCode"] == "01"
+            params = dict(data)
+            assert params["hlct"] == "0"
+            assert params["pageSize"] == "50"
+            assert params["xn"] == semester.xn
+            assert params["xq"] == semester.xq
+            required = {
+                "sysj[0].zc": "1",
+                "sysj[0].xn": semester.xn,
+                "sysj[0].xq": semester.xq,
+            }
+            # Reproduce TIS's HTTP 200 / empty body for the incomplete form.
+            if any(params.get(key) != value for key, value in required.items()):
+                return MagicMock(text="", status_code=200)
+            assert all(sum(key == field for key, _ in data) == 1 for field in required)
+            page = int(params["pageNum"])
+            payload = {"total": len(rooms), "list": rooms[(page - 1) * 50:page * 50]}
+            response = MagicMock(text=json.dumps(payload), status_code=200)
+            response.json.return_value = payload
+            return response
+
+        live_sess.post.side_effect = catalog_response
+        live_client = LiveOccupancyClient(cache_dir=tmp_path / "live")
+        live_client._sess = live_sess
+        monkeypatch.setattr(
+            sys.modules[ClassroomOccupancy.__module__].time, "sleep", lambda _: None,
+        )
+        occupancy = ClassroomOccupancy(
+            semester=semester, live_client=live_client, cache_dir=tmp_path,
+        )
+        monkeypatch.setattr(
+            occupancy._cache_helper, "cache_path", lambda *parts: tmp_path.joinpath(*parts),
+        )
+        assert occupancy._room_code_for_name("三教102") == "FIX-ZH102"
+        assert live_sess.post.call_count == 2
+        cache_file = tmp_path / "classroom" / "live" / f"didian_{semester.xn}_{semester.xq}.json"
+        assert json.loads(cache_file.read_text())["rooms"] == rooms
+
+        # A fresh client resolves the same alias from disk, without another request.
+        cached = ClassroomOccupancy(
+            semester=semester, live_client=live_client, cache_dir=tmp_path,
+        )
+        assert cached._room_code_for_name("智华102") == "FIX-ZH102"
+        assert live_sess.post.call_count == 2
+
     def test_live_rooms_free_at_and_didian_no_empty_cache(self, tmp_path, monkeypatch):
         live_sess = MagicMock()
         live_sess.headers = {"RoleCode": "01"}

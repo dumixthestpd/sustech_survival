@@ -393,12 +393,14 @@ class ClassroomOccupancy:
             except Exception:
                 pass
 
-        sess = self._fetch_all_courses.__self__ if False else None
         # Use the live client session to query didian (shares the same TIS auth).
         live_sess = self._live_client._ensure_session()
         all_rooms: List[dict] = []
         for page in range(1, 15):
             params = [
+                ("sysj[0].zc", "1"),
+                ("sysj[0].xn", self._sem.xn),
+                ("sysj[0].xq", self._sem.xq),
                 ("pylx", "1"),
                 ("pageNum", str(page)),
                 ("pageSize", "50"),
