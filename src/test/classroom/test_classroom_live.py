@@ -609,45 +609,21 @@ class TestNormalizeRoomName:
 
 
 class TestFirstFullWeekStart:
-    """Round semester_start UP to the next Monday.
+    """TIS week 1 includes the first partial teaching week."""
 
-    TIS week 1 begins on the first FULL Mon-Sun week that follows the
-    first class day. If classes start on a Tuesday (e.g. Tue Feb 24),
-    TIS week 1 starts the NEXT Monday (Mar 2), not the preceding one.
-    The days Tue-Sun between them are "week 0" / pre-class.
-    """
-
-    def test_tuesday_rounds_forward(self):
+    @pytest.mark.parametrize("day,monday", [
+        ("2026-02-24", "2026-02-23"),
+        ("2025-09-01", "2025-09-01"),
+        ("2026-08-28", "2026-08-24"),
+        ("2026-09-06", "2026-08-31"),
+    ])
+    def test_containing_monday(self, day, monday):
         import datetime as dt
-        # Spring 2026: classes officially start Tue Feb 24, 2026
-        # TIS week 1 = Mon Mar 2 - Sun Mar 8 (the first full Mon-Sun week
-        # after the start date)
-        assert _first_full_week_start(dt.date(2026, 2, 24)) == dt.date(2026, 3, 2)
-
-    def test_monday_unchanged(self):
-        import datetime as dt
-        # Fall 2025: Sep 1, 2025 was a Monday → that's week 1 anchor
-        assert _first_full_week_start(dt.date(2025, 9, 1)) == dt.date(2025, 9, 1)
-
-    def test_friday_rounds_forward(self):
-        import datetime as dt
-        # Friday Aug 28 → next Monday Aug 31 (3 days later)
-        assert _first_full_week_start(dt.date(2026, 8, 28)) == dt.date(2026, 8, 31)
-
-    def test_sunday_rounds_forward_to_next_monday(self):
-        import datetime as dt
-        # Sunday Sep 6 → next Monday Sep 7
-        assert _first_full_week_start(dt.date(2026, 9, 6)) == dt.date(2026, 9, 7)
+        assert _first_full_week_start(dt.date.fromisoformat(day)) == dt.date.fromisoformat(monday)
 
 
 class TestCurrentWeek:
-    """The core inference: today → (xn, xq) → week number.
-
-    Verified 2026-06-28 by YJ-123 borrowings distribution:
-      - Today (Jun 28, Sunday) = week 17 of Spring 2026.
-      - TIS week 1 starts Mon Mar 2 (the next Monday after Feb 24).
-      - Borrowings span weeks 1-17 with no week 0.
-    """
+    """Pinned legacy calendar override, aligned with live TIS week arithmetic."""
 
     ACAL = {
         "2026 Spring": {
@@ -664,44 +640,14 @@ class TestCurrentWeek:
         },
     }
 
-    def test_today_spring_2026_is_week_17(self):
-        """Today is 2026-06-28 (Sunday). With the round-UP rule,
-        Spring 2026 (Feb 24 start) is in week 17.
-        Anchor = Mon Mar 2; days = 118; 118//7 + 1 = 17.
-        """
+    @pytest.mark.parametrize("day,week", [
+        ("2026-02-24", 1), ("2026-02-25", 1), ("2026-03-01", 1),
+        ("2026-03-02", 2), ("2026-04-04", 6), ("2026-04-12", 7),
+        ("2026-04-15", 8), ("2026-06-28", 18),
+    ])
+    def test_tis_week_including_partial_week_and_holidays(self, day, week):
         import datetime as dt
-        w = current_week("2025-2026", "2", today=dt.date(2026, 6, 28), acal=self.ACAL)
-        assert w == 17
-
-    def test_partial_first_week_counts_as_week_1(self):
-        """Tue Feb 24 (first class day) is week 1, even though it's before
-        the anchor Mon Mar 2. Same for the rest of the partial first week
-        (Wed Feb 25 through Sun Mar 1).
-        """
-        import datetime as dt
-        for d in [dt.date(2026, 2, 24), dt.date(2026, 2, 25), dt.date(2026, 2, 28),
-                  dt.date(2026, 3, 1)]:
-            w = current_week("2025-2026", "2", today=d, acal=self.ACAL)
-            assert w == 1, f"{d} should be week 1, got {w}"
-
-    def test_first_full_monday_is_week_1(self):
-        """Mon Mar 2 (the first full Monday-Sunday week) is the start of week 1."""
-        import datetime as dt
-        w = current_week("2025-2026", "2", today=dt.date(2026, 3, 2), acal=self.ACAL)
-        assert w == 1
-
-    def test_spring_break_does_not_bump_week(self):
-        """During Qingming break (Apr 4-12, 2026), `classroom now` should
-        snap to the week containing the START of the break.
-
-        Anchor = Mar 2. Apr 4 (Sat) days = 33; week = 33//7 + 1 = 5.
-        So both Apr 4 and Apr 12 should return week 5.
-        """
-        import datetime as dt
-        w_start = current_week("2025-2026", "2", today=dt.date(2026, 4, 4), acal=self.ACAL)
-        w_end = current_week("2025-2026", "2", today=dt.date(2026, 4, 12), acal=self.ACAL)
-        assert w_start == 5
-        assert w_end == 5
+        assert current_week("2025-2026", "2", today=dt.date.fromisoformat(day), acal=self.ACAL) == week
 
     def test_outside_semester_returns_none(self):
         """Days before/after the semester window return None."""
@@ -725,21 +671,6 @@ class TestCurrentWeek:
         assert w == 1  # Still week 1 (Sep 1-7)
         w = current_week("2025-2026", "1", today=dt.date(2025, 9, 8), acal=self.ACAL)
         assert w == 2
-
-    def test_week_midpoint(self):
-        """Spot-check: 2026-04-15 (Wed, week 6 of Spring 2026).
-
-        Anchor Mar 2. Apr 15 days = 44; 44 // 7 + 1 = 7. Wait —
-        Mar has 31 days, so Mar 2 to Mar 31 = 29 days. Apr 1-15 = 15.
-        Total = 29 + 15 = 44. 44 // 7 + 1 = 7.
-
-        But Apr 4-12 is spring break, so Apr 15 (Wed) is AFTER the break
-        and should be in week 7 (the week that starts Apr 13, Mon).
-        """
-        import datetime as dt
-        w = current_week("2025-2026", "2", today=dt.date(2026, 4, 15), acal=self.ACAL)
-        assert w == 7
-
 
 @pytest.mark.live
 class TestLiveOccupancyClientLive:

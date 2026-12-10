@@ -486,40 +486,12 @@ def current_weekday_and_period(now: Optional[dt.datetime] = None) -> Tuple[int, 
 
 # -- Semester week inference -------------------------------------------------
 #
-# TIS does NOT expose a "what week is today" endpoint to student sessions
-# (verified 2026-06-28: `component/queryRlZcSj` returns empty `{}`,
-# `cdkb/queryRlZcSj` is 404, brute-probed ~20 candidates — all dead).
-# So we infer the week from the public academic calendar in
-# `sustech_survival.context.ACADEMIC_CALENDARS`, with a critical fix:
-#
-#   TIS weeks are numbered from the FIRST FULL Mon-Sun week that follows
-#   (or contains) the first class day. If the semester officially starts
-#   on a Tuesday (e.g. 2026-02-24), TIS still calls the NEXT Monday
-#   "week 1" — the days Tue-Sun before it are "week 0" (orientation /
-#   registration / pre-class). The borrowings data spans weeks 1-17 with
-#   no entries in week 0, confirming this.
-#
-# Verified 2026-06-28 (Sunday):
-#   - Borrowings for YJ-123 span weeks 1-17 (max week = 17, no week 0).
-#   - Today (Jun 28) is the last day of week 17.
-#   - With the "round UP to next Monday" rule: week 17. Confirmed.
-#   - Spring 2026 `semester_start` = Tue Feb 24 → anchor = Mon Mar 2.
-#   - days = (Jun 28 - Mar 2) = 118; 118 // 7 + 1 = 17. ✓
+# Verified 2026-12-11 against queryzcbykssjjssj: partial teaching weeks
+# count as week 1, and holidays do not freeze calendar-week numbering.
 
 def _first_full_week_start(semester_start: dt.date) -> dt.date:
-    """The Monday that begins TIS week 1.
-
-    If `semester_start` is already a Monday, that's the anchor.
-    Otherwise, TIS week 1 starts on the NEXT Monday (the days before it
-    are "week 0" / pre-class — counted as week 1 for the `now` query but
-    not in the borrowings data).
-    """
-    # weekday(): Mon=0 ... Sun=6
-    wd = semester_start.weekday()
-    if wd == 0:
-        return semester_start
-    # Round UP: add (7 - wd) days to land on next Monday
-    return semester_start + dt.timedelta(days=(7 - wd))
+    """Compatibility helper: Monday containing the first teaching day."""
+    return semester_start - dt.timedelta(days=semester_start.weekday())
 
 
 def current_week(
@@ -529,87 +501,22 @@ def current_week(
     *,
     acal: Optional[Dict[str, Dict]] = None,
 ) -> Optional[int]:
-    """Compute current semester week (1-18) from the academic calendar.
+    """Return the TIS week, or None outside a known semester.
 
-    Args:
-        xn: academic year (e.g. "2025-2026").
-        xq: semester code ("1", "2", or "3" for summer).
-        today: date to compute for (default: today, local time).
-        acal: override for `ACADEMIC_CALENDARS` (testing).
-
-    Returns:
-        Week number 1-18, or None if:
-          - The (xn, xq) is not in the academic calendar
-          - Today is before `semester_start` (no classes yet)
-          - Today is after `semester_end` (semester over — use
-            `summer_start` instead, or pass `--week` explicitly)
+    Holidays do not freeze the week counter. ``acal`` optionally supplies an
+    explicit legacy calendar mapping for offline callers.
     """
-    if acal is None:
-        try:
-            from sustech_survival.context import ACADEMIC_CALENDARS as _ACAL
-        except ImportError:
-            return None
-        acal = _ACAL
-
-    if today is None:
-        today = dt.date.today()
-
-    # Map (xn, xq) → calendar key. TIS uses "2025-2026" + "1"/"2"/"3".
-    # The ACADEMIC_CALENDARS table is keyed by "2026 Spring" / "2025 Fall"
-    # / "2026 Summer" (label-based) — there's no summer entry yet.
-    # Build a reverse map: (xn, xq) → calendar entry.
-    label_for: Dict[Tuple[str, str], str] = {}
-    for label, cal in acal.items():
-        parts = label.split()
-        if len(parts) != 2:
-            continue
-        try:
-            y0 = int(parts[0])
-        except ValueError:
-            continue
-        season = parts[1]
-        if season == "Fall":
-            label_for[(f"{y0}-{y0 + 1}", "1")] = label
-        elif season == "Spring":
-            label_for[(f"{y0 - 1}-{y0}", "2")] = label
-        elif season == "Summer":
-            label_for[(f"{y0 - 1}-{y0}", "3")] = label
-
-    label = label_for.get((xn, xq))
-    if label is None:
+    from sustech_survival.calendar import CalendarError
+    from sustech_survival.context import now_
+    from .._calendar import semester_week_bounds
+    try:
+        bounds = semester_week_bounds(xn, xq, acal=acal)
+    except CalendarError:
         return None
-    cal = acal[label]
-
-    start = dt.datetime.strptime(cal["semester_start"], "%Y-%m-%d").date()
-    end = dt.datetime.strptime(cal["semester_end"], "%Y-%m-%d").date()
-    if not (start <= today <= end):
+    today = today or now_().date()
+    if not max(bounds.start, bounds.week_one_monday) <= today <= bounds.end:
         return None
-
-    anchor = _first_full_week_start(start)
-    if today < anchor:
-        # Today is in the partial first week (e.g. Tue Feb 24 - Sun Mar 1
-        # for Spring 2026). Count it as week 1 — that's the first week
-        # of classes, even if it's a partial Mon-Sun week.
-        return 1
-
-    # Spring-break adjustment: if today is in spring_break, snap to the
-    # week that contains the START of the break. Without this, the
-    # formula would over-count by 1 after a multi-day break spans two
-    # calendar weeks (e.g. Qingming Apr 4-12 spans the Mon-Sun week of
-    # Apr 6-12 AND the week before).
-    spring_break = cal.get("spring_break")
-    if spring_break:
-        sb_start_str, sb_end_str = spring_break
-        sb_start = dt.datetime.strptime(sb_start_str, "%Y-%m-%d").date()
-        sb_end = dt.datetime.strptime(sb_end_str, "%Y-%m-%d").date()
-        if sb_start <= today <= sb_end:
-            sb_days = (sb_start - anchor).days
-            if sb_days < 0:
-                return 1
-            return sb_days // 7 + 1
-
-    days = (today - anchor).days
-    return days // 7 + 1
+    return (today - bounds.week_one_monday).days // 7 + 1
 
 
 # -- Client -------------------------------------------------------------------

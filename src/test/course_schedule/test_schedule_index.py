@@ -55,6 +55,14 @@ SAMPLE_SEMESTER = [
 ]
 
 
+@pytest.fixture(autouse=True)
+def frozen_term(canonical_calendar, monkeypatch):
+    monkeypatch.setattr(
+        "sustech_survival.tis.schedule_index.current_semester",
+        lambda: {"XN": "2025-2026", "XQ": "2"},
+    )
+
+
 def _patch_semester(monkeypatch, data=SAMPLE_SEMESTER):
     """Patch the TIS semester_schedule() to return sample data."""
     monkeypatch.setattr(
@@ -417,7 +425,7 @@ def test_experiment_date_singular_alias_exists(monkeypatch):
 def test_course_schedule_semester_label_mapping():
     assert CourseSchedule._label_from_xnxq("2025-2026", "1") == "2025 Fall"
     assert CourseSchedule._label_from_xnxq("2025-2026", "2") == "2026 Spring"
-    # 2026-2027 Fall is not in ACADEMIC_CALENDARS yet — must NOT map to 2025 Fall
-    assert CourseSchedule._label_from_xnxq("2026-2027", "1") is None
+    # Current Fall is independent of the legacy static table
+    assert CourseSchedule._label_from_xnxq("2026-2027", "1") == "2026 Fall"
     assert CourseSchedule._resolve_semester_start("2025-2026", "1") == date(2025, 9, 1)
-    assert CourseSchedule._resolve_semester_start("2025-2026", "2") == date(2026, 2, 24)
+    assert CourseSchedule._resolve_semester_start("2025-2026", "2") == date(2026, 2, 23)

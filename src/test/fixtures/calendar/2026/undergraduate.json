@@ -1,0 +1,87 @@
+{
+  "fall_semester": {
+    "compensatories": [
+      {
+        "date": "2026-09-20",
+        "week_type": "odd",
+        "workday_type": "Friday"
+      },
+      {
+        "date": "2026-10-10",
+        "week_type": "odd",
+        "workday_type": "Wednesday"
+      }
+    ],
+    "end": "2027-01-11",
+    "extra_breaks": [
+      "2026-11-20"
+    ],
+    "final": {
+      "end": "2027-01-08",
+      "equivalent_weeks": [
+        17
+      ],
+      "start": "2026-12-28"
+    },
+    "freshman_arrival": "2026-08-17",
+    "midterm": {
+      "end": "2026-11-08",
+      "equivalent_weeks": [
+        8,
+        9
+      ],
+      "start": "2026-10-26"
+    },
+    "sign_in": "2026-09-04",
+    "start": "2026-09-01",
+    "teaching_start": "2026-09-07",
+    "total_teaching_weeks": 16
+  },
+  "spring_semester": {
+    "compensatories": [
+      {
+        "date": "2026-02-28",
+        "week_type": "odd",
+        "workday_type": "Monday"
+      },
+      {
+        "date": "2026-05-09",
+        "week_type": "odd",
+        "workday_type": "Tuesday"
+      }
+    ],
+    "end": "2026-06-30",
+    "final": {
+      "end": "2026-06-18",
+      "equivalent_weeks": [
+        16,
+        17
+      ],
+      "start": "2026-06-08"
+    },
+    "midterm": {
+      "end": "2026-04-26",
+      "equivalent_weeks": [
+        8,
+        9
+      ],
+      "start": "2026-04-13"
+    },
+    "sign_in": "2026-02-24",
+    "start": "2026-02-23",
+    "teaching_start": "2026-02-25",
+    "total_teaching_weeks": 15
+  },
+  "summer_holiday": {
+    "end": "2026-09-03",
+    "start": "2026-06-29"
+  },
+  "summer_semester": {
+    "end": "2026-08-07",
+    "start": "2026-06-29"
+  },
+  "winter_holiday": {
+    "end": "2026-02-23",
+    "start": "2026-01-12"
+  }
+}

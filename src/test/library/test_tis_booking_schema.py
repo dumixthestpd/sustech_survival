@@ -745,11 +745,11 @@ class TestWeekBitmaskAndBuildBooking:
         assert row["zc"] == "0000000000000100000000000000000000"
         assert row["qsjsz"] == "13"
 
-    def test_weekday_to_date_matches_academic_calendars(self):
+    def test_weekday_to_date_matches_academic_calendars(self, canonical_calendar):
         # 2025 Fall starts Mon 2025-09-01 -> week 1 Mon is 2025-09-01
         assert _weekday_to_date(1, 1, Semester("2025-2026", "1")) == ("2025-09-01", "2025-09-01")
-        # 2026 Spring starts Tue 2026-02-24 -> week 1 Mon is 2026-03-02
-        assert _weekday_to_date(1, 1, Semester("2025-2026", "2")) == ("2026-03-02", "2026-03-02")
+        # Partial first teaching week is anchored on Monday Feb23
+        assert _weekday_to_date(1, 1, Semester("2025-2026", "2")) == ("2026-02-23", "2026-02-23")
 
 
 if __name__ == "__main__":

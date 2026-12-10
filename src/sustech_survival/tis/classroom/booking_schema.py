@@ -698,31 +698,21 @@ class VenueOccupancySlot:
         )
 
 
-def _weekday_to_date(week: int, weekday: int, semester: Semester) -> tuple[str, str]:
-    """Convert (week, weekday) → date strings for ksrq/jsrq.
+def _weekday_to_date(week: int, weekday: int, semester: Semester, *, bounds=None) -> tuple[str, str]:
+    """Convert a TIS week/weekday using the exact semester's calendar.
 
-    TIS week 1 starts on the Monday AFTER semester_start.
-    Uses ACADEMIC_CALENDARS from sustech_survival.context.
-    Returns (start_date, end_date) as YYYY-MM-DD strings,
-    where start_date == end_date (single-day booking).
-
-    Falls back to '' if the semester isn't in the calendar.
+    Week 1 includes the partial teaching week; its origin is the Monday on
+    or before teaching_start, verified against TIS queryzcbykssjjssj.
+    Missing calendars raise rather than silently creating blank wire dates.
     """
-    try:
-        from sustech_survival.context import ACADEMIC_CALENDARS
-        cal = ACADEMIC_CALENDARS.get(semester.human)
-        if not cal:
-            return ("", "")
-        from datetime import datetime, timedelta
-        start = datetime.strptime(cal["semester_start"], "%Y-%m-%d")
-        # TIS week 1 = Monday ON or AFTER semester_start
-        days_until_monday = (7 - start.weekday()) % 7
-        tis_week1_monday = start + timedelta(days=days_until_monday)
-        target = tis_week1_monday + timedelta(weeks=week - 1, days=weekday - 1)
-        d = target.strftime("%Y-%m-%d")
-        return (d, d)
-    except Exception:
-        return ("", "")
+    from datetime import timedelta
+    from .._calendar import semester_week_bounds
+    if not 1 <= week <= 33 or not 1 <= weekday <= 7:
+        raise ValueError("TIS week must be 1..33 and weekday must be 1..7")
+    if bounds is None:
+        bounds = semester_week_bounds(semester.xn, semester.xq)
+    target = bounds.week_one_monday + timedelta(weeks=week - 1, days=weekday - 1)
+    return (target.isoformat(), target.isoformat())
 
 
 # -- RowTicket — one (room × time) ticket -------------------------------------
@@ -812,13 +802,17 @@ def build_booking(
     details: list[BorrowDetail] = []
     flat_slots: list[dict] = []
 
+    calendar_bounds = None  # one calendar read per application, not per row
     for i, t in enumerate(tickets):
         # Auto-fill dates from week/weekday if not provided
         sd = t.start_date
         ed = t.end_date
         week_nums = _parse_week_numbers(t.week) if t.week else []
         if not sd and week_nums and t.weekday:
-            sd, ed = _weekday_to_date(week_nums[0], t.weekday, semester)
+            if calendar_bounds is None:
+                from .._calendar import semester_week_bounds
+                calendar_bounds = semester_week_bounds(semester.xn, semester.xq)
+            sd, ed = _weekday_to_date(week_nums[0], t.weekday, semester, bounds=calendar_bounds)
 
         zc_bitmask = weeks_to_zc_bitmask(t.week) if t.week else ""
         qsjsz_str = t.week_range or format_week_range(t.week) or t.week

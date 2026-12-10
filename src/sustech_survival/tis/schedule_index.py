@@ -32,11 +32,11 @@ from functools import lru_cache
 from typing import Optional
 
 from sustech_survival.context import (
-    ACADEMIC_CALENDARS,
     CHINA_TZ,
     now_,
 )
-from sustech_survival.semester import Semester
+from sustech_survival.semester import Semester, Season
+from ._calendar import semester_week_bounds
 
 
 # -------------------------------------------------------------------------
@@ -167,42 +167,34 @@ class CourseSchedule:
     def __init__(self, *, xn: Optional[str] = None, xq: Optional[str] = None,
                  semester_label: Optional[str] = None):
         if semester_label:
-            if semester_label not in ACADEMIC_CALENDARS:
-                raise ValueError(
-                    f"Unknown semester label: {semester_label!r}. "
-                    f"Known: {list(ACADEMIC_CALENDARS.keys())}"
-                )
-            cal = ACADEMIC_CALENDARS[semester_label]
-            self.semester_start = date.fromisoformat(cal["semester_start"])
-            self.semester_label = semester_label
+            match = re.fullmatch(r"(\d{4}) (Fall|Spring|Summer)", semester_label)
+            if not match:
+                raise ValueError(f"Unknown semester label: {semester_label!r}")
+            semester = Semester(int(match[1]), Season(match[2].lower()))
+            if (xn and xn != semester.xn) or (xq and str(xq) != semester.xq):
+                raise ValueError("Semester label conflicts with xn/xq")
+            self.xn, self.xq = semester.xn, semester.xq
         else:
-            # Auto-detect from TIS current semester
-            sem = current_semester()
+            sem = current_semester() if not (xn and xq) else {}
             self.xn = xn or sem.get("XN")
-            self.xq = xq or sem.get("XQ")
-            self.semester_start = self._resolve_semester_start(self.xn, self.xq)
-            self.semester_label = self._label_from_xnxq(self.xn, self.xq)
-
+            self.xq = str(xq or sem.get("XQ"))
+        self.semester_start = self._resolve_semester_start(self.xn, self.xq)
+        self.semester_label = self._label_from_xnxq(self.xn, self.xq)
         self._entries: Optional[list[CourseEntry]] = None
 
     @staticmethod
     def _resolve_semester_start(xn: Optional[str], xq: Optional[str]) -> date:
-        """Look up semester start from ACADEMIC_CALENDARS by year/semester."""
-        label = CourseSchedule._label_from_xnxq(xn, xq)
-        if label and label in ACADEMIC_CALENDARS:
-            return date.fromisoformat(ACADEMIC_CALENDARS[label]["semester_start"])
-        # Final fallback
-        return date.fromisoformat(ACADEMIC_CALENDARS["2026 Spring"]["semester_start"])
+        """Monday of TIS week 1 for this exact semester."""
+        return semester_week_bounds(xn, xq).week_one_monday
 
     @staticmethod
     def _label_from_xnxq(xn: Optional[str], xq: Optional[str]) -> Optional[str]:
         if not xn or not xq:
             return None
         try:
-            label = Semester(xn, str(xq)).human
+            return Semester(xn, str(xq)).human
         except (ValueError, TypeError, KeyError, IndexError):
             return None
-        return label if label in ACADEMIC_CALENDARS else None
 
     @property
     def entries(self) -> list[CourseEntry]:
@@ -248,7 +240,7 @@ class CourseSchedule:
         return sorted(fuzzy, key=lambda e: -len(e.name))
 
     def _load(self) -> None:
-        raw = semester_schedule()
+        raw = semester_schedule(self.xn, self.xq)
         self._entries = [
             CourseEntry.from_tis(r, semester_start=self.semester_start)
             for r in raw
@@ -267,7 +259,7 @@ class CourseSchedule:
 def _resolve_schedule(schedule) -> CourseSchedule:
     if isinstance(schedule, CourseSchedule):
         return schedule
-    return CourseSchedule(semester_label="2026 Spring")
+    return CourseSchedule()
 
 
 def last_occurrence(course_name: str, *, as_of: Optional[date] = None,

@@ -296,7 +296,7 @@ class Semester:
 
     __slots__ = (
         "_tis", "level",
-        "teaching_start", "teaching_end", "sign_in", "freshman_arrival",
+        "teaching_start", "teaching_end", "semester_end", "sign_in", "freshman_arrival",
         "total_teaching_weeks",
         "midterm_start", "midterm_end", "midterm_weeks",
         "final_start", "final_end", "final_weeks",
@@ -322,6 +322,7 @@ class Semester:
         final_weeks: list[int],
         compensatories: list[Compensatory],
         extra_breaks: list[date],
+        semester_end: Optional[date] = None,
     ):
         object.__setattr__(self, "_tis", tis)
         object.__setattr__(self, "level", level)
@@ -335,6 +336,7 @@ class Semester:
         object.__setattr__(self, "midterm_weeks", set(midterm_weeks))
         object.__setattr__(self, "final_start", final_start)
         object.__setattr__(self, "final_end", final_end)
+        object.__setattr__(self, "semester_end", semester_end or final_end)
         object.__setattr__(self, "final_weeks", set(final_weeks))
         object.__setattr__(self, "compensatories", compensatories)
         object.__setattr__(self, "extra_breaks", set(extra_breaks))
@@ -605,6 +607,7 @@ class Semester:
             midterm_weeks=list(payload["midterm"]["equivalent_weeks"]),
             final_start=date.fromisoformat(payload["final"]["start"]),
             final_end=final_end,
+            semester_end=date.fromisoformat(payload.get("end", payload["final"]["end"])),
             final_weeks=list(payload["final"]["equivalent_weeks"]),
             compensatories=[
                 Compensatory.from_dict(c)
