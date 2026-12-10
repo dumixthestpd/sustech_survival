@@ -227,3 +227,70 @@ test('workflow concurrency serializes all events and queues pending runs without
   const workflow = fs.readFileSync(path.join(__dirname, '../workflows/contribution-policy.yml'), 'utf8');
   assert.match(workflow, /^concurrency:\r?\n  group: contribution-policy\r?\n  queue: max\r?\n  cancel-in-progress: false\r?$/m);
 });
+
+
+function dependabot(overrides = {}) {
+  return pr({ user: { login: 'dependabot[bot]', id: 49699333, type: 'Bot' }, body: '',
+    head: { sha, ref: 'dependabot/github_actions/action-update', repo: { full_name: 'maintainer/project' } }, ...overrides });
+}
+const dependencyReview = { 7: { head_sha: sha, mode: 'not-applicable', reference: 'dependency-one',
+  reason: 'Reviewed exact-head dependency-only action update; no campus service behavior changed.' } };
+
+test('reviewed official Dependabot needs no human affiliation or author checkbox', () => {
+  assert.equal(eligibility(dependabot(), owner, {}, dependencyReview).ok, true);
+});
+
+test('Dependabot still needs exact-head reviewed dependency-only evidence', () => {
+  for (const records of [{}, {7:{...dependencyReview[7], head_sha:'b'.repeat(40)}},
+    {7:{...dependencyReview[7], reason:''}}, {7:{...dependencyReview[7], mode:'logged-in'}},
+    {7:{...dependencyReview[7], reference:''}}]) {
+    assert.equal(eligibility(dependabot(), owner, {}, records).ok, false);
+  }
+});
+
+test('bot exemptions reject spoofed identity, foreign repositories and non-Dependabot branches', () => {
+  const real = dependabot();
+  for (const candidate of [
+    dependabot({user:{...real.user,id:123}}), dependabot({user:{...real.user,type:'User'}}),
+    dependabot({user:{...real.user,login:'dependabot-helper'}}),
+    dependabot({head:{...real.head,repo:{full_name:'fork/project'}}}),
+    dependabot({head:{...real.head,ref:'main'}}), dependabot({head:{sha}}),
+  ]) assert.equal(eligibility(candidate, owner, {}, dependencyReview).ok, false);
+});
+
+test('double-empty PR associations fall back to current open heads in the base repository', async () => {
+  const f = fixture('workflow_run', {workflow_run:{event:'pull_request',head_sha:sha,pull_requests:[]}});
+  f.github.rest.repos.listPullRequestsAssociatedWithCommit = async () => [];
+  let listed;
+  f.github.rest.pulls.list = async args => { listed=args; return [pr()]; };
+  f.env.SUSTECH_VERIFIED_CONTRIBUTORS='{}';
+  await run(f);
+  assert.equal(listed.owner, owner); assert.equal(listed.repo,'project'); assert.equal(listed.state,'open');
+  assert.equal(f.writes.length,1); assert.equal(f.writes[0][1].head_sha,sha);
+  assert.equal(f.writes[0][1].conclusion,'failure');
+});
+
+test('double-empty association fallback never writes checks for stale, closed or foreign heads', async () => {
+  const f = fixture('workflow_run', {workflow_run:{event:'pull_request',head_sha:sha,pull_requests:[]}});
+  f.github.rest.repos.listPullRequestsAssociatedWithCommit=async()=>[];
+  f.github.rest.pulls.list=async()=>[pr({state:'closed'}),pr({head:{sha:'old'}}),pr({base:{repo:{full_name:'other/project'}}})];
+  const notes=[];f.core.info=message=>notes.push(message);
+  await run(f);
+  assert.deepEqual(f.writes,[]);
+  assert.match(notes.join(' '),/No current open pull request/);
+});
+
+test('double-empty association fallback can validate the reviewed current head', async () => {
+  const f=fixture('workflow_run',{workflow_run:{event:'pull_request',head_sha:sha,pull_requests:[]}});
+  f.github.rest.repos.listPullRequestsAssociatedWithCommit=async()=>[];
+  f.github.rest.pulls.list=async()=>[pr()];
+  await run(f);
+  assert.equal(f.writes.length,1); assert.equal(f.writes[0][1].conclusion,'success');
+});
+
+test('invalid registries cannot pass through the official Dependabot exception', async () => {
+  const f=fixture('workflow_dispatch',{inputs:{kind:'pull_request',number:'7'}},dependabot());
+  f.env.SUSTECH_VERIFIED_CONTRIBUTORS='null';
+  await assert.rejects(run(f),/registry.*invalid/i);
+  assert.equal(f.writes.length,1); assert.equal(f.writes[0][1].conclusion,'failure');
+});

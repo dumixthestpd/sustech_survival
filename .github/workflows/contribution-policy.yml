@@ -42,7 +42,7 @@ jobs:
           repository: ${{ github.repository }}
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
-      - uses: actions/github-script@v8
+      - uses: actions/github-script@v9
         env:
           SUSTECH_VERIFIED_CONTRIBUTORS: ${{ vars.SUSTECH_VERIFIED_CONTRIBUTORS }}
           SUSTECH_VALIDATED_PRS: ${{ vars.SUSTECH_VALIDATED_PRS }}
