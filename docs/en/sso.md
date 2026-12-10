@@ -8,6 +8,13 @@
 
 ## Auth Rules (Non-Negotiable for Agents)
 
+A CAS HTTP200 response containing the login form is incomplete authentication,
+not proof of a wrong password. The provider recognizes explicit credential
+errors separately from interactive verification and throttling. Hidden/script
+text and returned HTML are not exposed in error messages;5xx/connection failures
+do not establish credential rejection. TIS reads still require a successful
+service session after ticket exchange.
+
 ### ✅ Always Do
 - Use `@require_auth(AuthorizerClass)` (or call `ensure()` before any sequence of operations) as the **first line of defense**
 - Call `ensure()` before any HTTP request to a protected endpoint

@@ -20,6 +20,7 @@ from sustech_survival.exceptions import InvalidCredentials, NetworkError
 
 from .._tls import LegacyTLSAdapter
 from ..authorizer import Authorizer, AuthorizerError, CAS_BASE, UA
+from ._cas_page import failure_kind
 
 # CAS/TIS are slow and flaky on VPN/off-campus links: a 10s read timeout
 # produced frequent false "CAS timeout" failures during session refresh
@@ -122,6 +123,15 @@ class CASAuthorizer(Authorizer):
             timeout=self._login_timeout(),
         )
         if r.status_code not in self.REDIRECT_STATUS:
+            kind = failure_kind(r.text, r.status_code) if r.status_code in (200, 401, 429) else "incomplete"
+            if kind == "credentials":
+                raise InvalidCredentials("CAS explicitly rejected the username or password.")
+            if kind == "interactive":
+                raise AuthorizerError("Interactive CAS challenge; complete school sign-in before retrying.")
+            if kind == "throttled":
+                raise AuthorizerError("CAS is rate-limiting sign-ins; wait before retrying.")
+            if r.status_code == 200:
+                raise AuthorizerError("CAS sign-in did not complete; a login page is not a credential rejection.")
             raise AuthorizerError(
                 f"CAS POST failed: HTTP {r.status_code}"
             )
@@ -129,10 +139,7 @@ class CASAuthorizer(Authorizer):
         if not loc:
             raise AuthorizerError("No Location header in CAS response.")
         if "cas.sustech.edu.cn" in loc and "ticket" not in loc:
-            raise InvalidCredentials(
-                "CAS rejected credentials — wrong username or password.\n"
-                f"Check credentials.txt at {self._creds_file}"
-            )
+            raise AuthorizerError("CAS sign-in did not complete; redirected back to school sign-in.")
         return loc
 
     def _exchange_ticket(self, sess: requests.Session, ticket_url: str) -> dict:
