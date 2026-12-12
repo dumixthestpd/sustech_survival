@@ -79,3 +79,17 @@ null. A failed or invalid write receipt locks that form until fresh reload.
 Dry-run bodies include a clearly labeled partial receipt chain, not invented IDs.
 No actual save/submission was sent. Real server draft acceptance remains an
 unperformed check; mocked writes cover sequential receipts, failures and ownership.
+
+
+### Lab teacher groups
+
+The current lab teacher page (pjlx2) may return a comma-separated group:
+metadata.kcdm repeats the selected course code, while metadata.rwh includes
+several teaching sections. Preserve this full server context in the draft.
+Do not require literal equality to the one selected course/section on this page.
+Require the selected course in the group, the selected section in the group,
+and the returned onesjmap.KCDM/RWH/PJRDM to match the originally selected
+course/section/owner. Existing task, questionnaire, term and owner checks still
+apply. The captured lab example had4 repeated course codes and4 sections;
+its onesjmap remained bound to the selected section. The onesjmap.RWID field
+is not the category task identifier and must not be equated to entity.rwid.

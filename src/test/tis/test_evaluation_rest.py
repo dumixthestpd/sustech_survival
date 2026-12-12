@@ -294,3 +294,16 @@ def test_dry_run_labels_partial_receipt_chain_without_inventing_receipts(pages):
             assert body['pjidlist'] is None
     assert form.receipts == [{'pjid': 'confirmed', 'sfnm': None}]
     assert session.calls == []
+
+
+def test_lab_teacher_group_context_is_preserved_on_the_wire(pages):
+    meta=pages[1]['pjxtPjjgPjjgckb'][0]
+    meta['kcdm']='TEST101,TEST101,TEST101,TEST101'
+    meta['rwh']='section-1,fixture-section,section-2,section-3'
+    form=EvaluationForm(pages,owner='fixture-student')
+    form.quick_score(9)
+    row=form.draft_body(1)['pjjglist'][0]
+    assert row['kcdm']==meta['kcdm']
+    assert row['rwh']==meta['rwh']
+    assert row['pjrdm']=='fixture-student'
+    assert row['sfnm']=='1'
