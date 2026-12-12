@@ -1,0 +1,570 @@
+[
+  {
+    "pjxtPjjgPjjgckb": [
+      {
+        "bprdm": "subject-0",
+        "bprmc": "Fixture course",
+        "kcdm": "TEST101",
+        "kcmc": "Fixture course",
+        "pjfs": "1",
+        "pjid": "",
+        "pjlx": "1",
+        "pjrdm": "fixture-student",
+        "pjrjsdm": "subject-0-fixture-student",
+        "pjrxm": "Fixture student",
+        "rwh": "fixture-section",
+        "stzjid": "xx",
+        "wjid": "form-0",
+        "wjssrwid": "fixture-task",
+        "xnxq": "2026-20271",
+        "sfnm": "1"
+      }
+    ],
+    "pjxtWjWjbReturnEntity": {
+      "wjid": "form-0",
+      "wjmc": "Fixture page 1",
+      "rwid": "fixture-task",
+      "nextid": "form-1",
+      "backid": null,
+      "wjfs": "1",
+      "wjzblist": [
+        {
+          "zmc": "总体评价 Overall assessment",
+          "tklist": [
+            {
+              "tmid": "37103",
+              "tgmc": "通过本课程的学习，本人收获很大 Through the learning of this course, I have gained a lot.",
+              "tmlx": "5",
+              "tmfz": 8,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            },
+            {
+              "tmid": "37104",
+              "tgmc": "客观上说，本课程是一门精品课程 Objectively, this course is a premium-quality course.",
+              "tmlx": "5",
+              "tmfz": 8,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            }
+          ]
+        },
+        {
+          "zmc": "对教学内容的评价 Assessment of teaching content",
+          "tklist": [
+            {
+              "tmid": "37105",
+              "tgmc": "教学内容的深度和广度与教学大纲相符 The depth and breadth of the teaching content are consistent with the syllabi.",
+              "tmlx": "5",
+              "tmfz": 6,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree ",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            },
+            {
+              "tmid": "37106",
+              "tgmc": "教学内容的难易程度和学生的接受能力相适应 The difficulty level of the teaching content is well-adjusted to the students' capacity for understanding and engagement.",
+              "tmlx": "5",
+              "tmfz": 6,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            },
+            {
+              "tmid": "37107",
+              "tgmc": "课外学习任务安排与课堂教学相得益彰 The arrangement of extracurricular learning tasks complements classroom teaching.",
+              "tmlx": "5",
+              "tmfz": 6,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            }
+          ]
+        },
+        {
+          "zmc": "对教学过程的评价 Assessment of teaching process",
+          "tklist": [
+            {
+              "tmid": "37108",
+              "tgmc": "语言表达条理清晰、深入浅出、重点突出  The articulation is not only clear and concise but also adept at emphasizing crucial points in an easy-to-understand way.",
+              "tmlx": "5",
+              "tmfz": 6,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            },
+            {
+              "tmid": "37109",
+              "tgmc": "板书规范/多媒体课件质量好 The whiteboard writing/quality of multimedia materials is standardized and of high quality.",
+              "tmlx": "5",
+              "tmfz": 6,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            },
+            {
+              "tmid": "37110",
+              "tgmc": "指定的教材/参考读物/在线课程资源大有裨益 The designated textbooks/reference materials/online course resources are highly beneficial.",
+              "tmlx": "5",
+              "tmfz": 6,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            }
+          ]
+        },
+        {
+          "zmc": "对教学效果的评价 Assessment of teaching effect",
+          "tklist": [
+            {
+              "tmid": "37111",
+              "tgmc": "学生到课率高，不做与课堂学习无关的事 The student attendance rate is high, without engagement in activities unrelated to classroom learning.",
+              "tmlx": "5",
+              "tmfz": 6,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            },
+            {
+              "tmid": "37112",
+              "tgmc": "本课程激发了本人进一步学习相关知识的兴趣 This course has sparked my interest in further learning related knowledge.",
+              "tmlx": "5",
+              "tmfz": 6,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            },
+            {
+              "tmid": "37113",
+              "tgmc": "本课程提升了本人分析处理相关问题的能力  This course has improved my ability to analyze and address related issues.",
+              "tmlx": "5",
+              "tmfz": 6,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree ",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            }
+          ]
+        }
+      ],
+      "yxwjzblist": []
+    },
+    "onesjmap": {},
+    "pjmap": {
+      "RWID": "fixture-task",
+      "PJJGBM": "fixture-table",
+      "PJJGXXBM": "fixture-detail"
+    }
+  },
+  {
+    "pjxtPjjgPjjgckb": [
+      {
+        "bprdm": "subject-1",
+        "bprmc": "Fixture teacher",
+        "kcdm": "TEST101",
+        "kcmc": "Fixture course",
+        "pjfs": "1",
+        "pjid": "",
+        "pjlx": "2",
+        "pjrdm": "fixture-student",
+        "pjrjsdm": "subject-1-fixture-student",
+        "pjrxm": "Fixture student",
+        "rwh": "fixture-section",
+        "stzjid": "xx",
+        "wjid": "form-1",
+        "wjssrwid": "fixture-task",
+        "xnxq": "2026-20271",
+        "sfnm": "1"
+      }
+    ],
+    "pjxtWjWjbReturnEntity": {
+      "wjid": "form-1",
+      "wjmc": "Fixture page 2",
+      "rwid": "fixture-task",
+      "nextid": "form-2",
+      "backid": "form-0",
+      "wjfs": "1",
+      "wjzblist": [
+        {
+          "zmc": "对教师的评价 Satisfaction with the instructor",
+          "tklist": [
+            {
+              "tmid": "37114",
+              "tgmc": "教师为人师表，引导学生树立正确的价值观 The instructor exemplifies admirable qualities, guiding students to establish correct values.",
+              "tmlx": "5",
+              "tmfz": 7.5,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree ",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            },
+            {
+              "tmid": "37115",
+              "tgmc": "教师不调课、不迟到、不早退 The instructor does not reschedule classes, arrive late, or leave early.",
+              "tmlx": "5",
+              "tmfz": 7.5,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree ",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            },
+            {
+              "tmid": "37116",
+              "tgmc": "教师对教学内容非常熟悉，备课认真 The instructor is very familiar with the instructional content and prepares diligently.",
+              "tmlx": "5",
+              "tmfz": 7.5,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree ",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            },
+            {
+              "tmid": "37117",
+              "tgmc": "教师注重教学效果，及时倾听同学反馈 The instructor values teaching effectiveness and promptly listens to student feedback.",
+              "tmlx": "5",
+              "tmfz": 7.5,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree ",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            }
+          ]
+        }
+      ],
+      "yxwjzblist": []
+    },
+    "onesjmap": {},
+    "pjmap": {
+      "RWID": "fixture-task",
+      "PJJGBM": "fixture-table",
+      "PJJGXXBM": "fixture-detail"
+    }
+  },
+  {
+    "pjxtPjjgPjjgckb": [
+      {
+        "bprdm": "subject-2",
+        "bprmc": "Fixture course",
+        "kcdm": "TEST101",
+        "kcmc": "Fixture course",
+        "pjfs": "1",
+        "pjid": "",
+        "pjlx": "1",
+        "pjrdm": "fixture-student",
+        "pjrjsdm": "subject-2-fixture-student",
+        "pjrxm": "Fixture student",
+        "rwh": "fixture-section",
+        "stzjid": "xx",
+        "wjid": "form-2",
+        "wjssrwid": "fixture-task",
+        "xnxq": "2026-20271",
+        "sfnm": "1"
+      }
+    ],
+    "pjxtWjWjbReturnEntity": {
+      "wjid": "form-2",
+      "wjmc": "Fixture page 3",
+      "rwid": "fixture-task",
+      "nextid": null,
+      "backid": "form-1",
+      "wjfs": "1",
+      "wjzblist": [
+        {
+          "zmc": "助教评价 Satisfaction with the teaching assistant",
+          "tklist": [
+            {
+              "tmid": "37118",
+              "tgmc": "工作认真负责，及时反馈作业情况，并解答学生疑难问题  The teaching assistant works diligently and responsibly, providing timely feedback on assignments and answering students' questions.",
+              "tmlx": "5",
+              "tmfz": 0,
+              "txlx": "4",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": "不同意 Disagree",
+                "rightDegree": "同意 Agree ",
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": []
+            }
+          ]
+        },
+        {
+          "zmc": "课程投入调查 Course Investment Survey",
+          "tklist": [
+            {
+              "tmid": "37119",
+              "tgmc": "平均每周课外学习本课程的时间 Average weekly time spent on extracurricular study for this course",
+              "tmlx": "1",
+              "tmfz": 0,
+              "txlx": "1",
+              "sfbd": "1",
+              "tmxxda": [],
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": null,
+                "rightDegree": null,
+                "dxsftxyj": null
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": [
+                {
+                  "tmxxid": "76995",
+                  "xxmc": "1小时 1h",
+                  "xxfz": 0,
+                  "xxda": null
+                },
+                {
+                  "tmxxid": "76996",
+                  "xxmc": "2小时 2h",
+                  "xxfz": 0,
+                  "xxda": null
+                },
+                {
+                  "tmxxid": "76997",
+                  "xxmc": "3小时 3h",
+                  "xxfz": 0,
+                  "xxda": null
+                },
+                {
+                  "tmxxid": "76998",
+                  "xxmc": "4小时 4h",
+                  "xxfz": 0,
+                  "xxda": null
+                },
+                {
+                  "tmxxid": "76999",
+                  "xxmc": "5小时 5h",
+                  "xxfz": 0,
+                  "xxda": null
+                },
+                {
+                  "tmxxid": "77000",
+                  "xxmc": "6小时 6h",
+                  "xxfz": 0,
+                  "xxda": null
+                },
+                {
+                  "tmxxid": "77001",
+                  "xxmc": "7小时 7h",
+                  "xxfz": 0,
+                  "xxda": null
+                },
+                {
+                  "tmxxid": "77002",
+                  "xxmc": "8小时 8h",
+                  "xxfz": 0,
+                  "xxda": null
+                },
+                {
+                  "tmxxid": "77003",
+                  "xxmc": "9小时 9h",
+                  "xxfz": 0,
+                  "xxda": null
+                },
+                {
+                  "tmxxid": "77004",
+                  "xxmc": "10小时 10h",
+                  "xxfz": 0,
+                  "xxda": null
+                },
+                {
+                  "tmxxid": "77005",
+                  "xxmc": "11小时 11h",
+                  "xxfz": 0,
+                  "xxda": null
+                },
+                {
+                  "tmxxid": "77006",
+                  "xxmc": "12小时 12h",
+                  "xxfz": 0,
+                  "xxda": null
+                },
+                {
+                  "tmxxid": "77007",
+                  "xxmc": "12小时以上 Over 12 hours",
+                  "xxfz": 0,
+                  "xxda": null
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "zmc": "其他意见和建议 Other comments and suggestions",
+          "tklist": [
+            {
+              "tmid": "37120",
+              "tgmc": "包括但不限于对进一步改进和提高课程质量的建议，对任课教师的意见和建议，对教学管理工作的意见和建议。This includes but is not limited to suggestions for further improvement of course quality, feedback and suggestions regarding the instructors, and opinions and suggestions on teaching management efforts.",
+              "tmlx": "6",
+              "tmfz": 0,
+              "txlx": "1",
+              "sfbd": "1",
+              "tmxxda": null,
+              "jsonContent": {
+                "isNps": "0",
+                "leftDegree": null,
+                "rightDegree": null,
+                "dxsftxyj": null,
+                "tmlx": "1"
+              },
+              "sfyct": "0",
+              "sfzjt": "0",
+              "tmxxlist": [
+                {
+                  "tmxxid": "77008",
+                  "xxmc": null,
+                  "xxfz": 0,
+                  "xxda": []
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "yxwjzblist": []
+    },
+    "onesjmap": {},
+    "pjmap": {
+      "RWID": "fixture-task",
+      "PJJGBM": "fixture-table",
+      "PJJGXXBM": "fixture-detail"
+    }
+  }
+]

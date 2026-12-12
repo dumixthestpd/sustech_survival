@@ -25,143 +25,15 @@ class TISAuthEval(TISAuth):
             ev.load().autofill().save()
     """
 
-    def evaluations(
-        self,
-        xnxq: Optional[str] = None,
-        status: str = "all",
-        *,
-        session=None,
-    ) -> list[dict]:
-        """
-        List evaluation tasks for a semester via REST API.
-
-        API flow (2 steps):
-          1. GET /personnelEvaluation/listObtainPersonnelEvaluationTasks
-             → 3 category tasks (rwid, firstwjid, rwmc)
-          2. For each category: GET /personnelEvaluation/listEcaluationRalationshipEnriry
-             with wjid=<firstwjid> + rwid=<task rwid>
-             → course list (kcmc, kcdm, lsjgzt, etc.)
-
-        Args:
-            xnxq:   Semester code (e.g. "2025-20262" or "2025-2026-2").
-                    Defaults to the live current semester.
-            status: "all", "pending" (lsjgzt=0), or "saved" (lsjgzt=3)
-            session: optional already-authorized TIS session for shared read workflows.
-
-        Returns list of course dicts with keys:
-            course_name, course_code, teacher, task_type, lsjgzt, status_text,
-            wjid, jgwid, xnxq, rwh, questionnaire_uuid, theme_uuid, task_rwid
-        """
-        # Normalise xnxq: "2025-2026-2" → "2025-20262" (backend format)
-        if not xnxq:
-            from sustech_survival.semester import Semester
-            xnxq = Semester.current().tis
-        xnxq_raw = xnxq  # preserve original for storage
-        if xnxq and len(xnxq) == 11 and xnxq.count("-") == 2:
-            # "2025-2026-2" → indices: 0-3=year, 4="-", 5-8=year2, 9="-", 10=term
-            # "2025-20262" → indices: 0-3=year, 4="-", 5-9=year2+term, 10=empty
-            xnxq = f"{xnxq[:4]}-{xnxq[5:9]}{xnxq[10]}"  # "2025-2026-2" → "2025-20262"
-        sess = self.session if session is None else session
-
-        # Step 1: get 3 category tasks
-        tasks_resp = sess.get(
-            f"{BASE}/personnelEvaluation/listObtainPersonnelEvaluationTasks",
-            params={"yhdm": "<sid>", "rwmc": "", "sfyp": "0",
-                    "pageNum": "1", "pageSize": "20"},
-            timeout=_net.service_timeout("tis"),
-        )
-        if tasks_resp.status_code != 200:
-            raise RuntimeError(f"Task list API returned {tasks_resp.status_code}")
-        tasks = tasks_resp.json()["result"]["list"]
-
-        all_courses: list[dict] = []
-
-        # Step 2: per-category course list
-        for task in tasks:
-            rwid = task["rwid"]          # category task rwid
-            firstwjid = task["firstwjid"]  # wjid for course list query
-            rwmc = task["rwmc"]          # e.g. "学生评价（理论类 Theoretical courses）"
-
-            # Determine task_type from label
-            if "理论" in rwmc:
-                task_type = "理论类"
-            elif "体育" in rwmc:
-                task_type = "体育类"
-            elif "实验" in rwmc or "实践" in rwmc:
-                task_type = "实验实践类"
-            else:
-                task_type = rwmc
-
-            courses_resp = sess.get(
-                f"{BASE}/personnelEvaluation/listEcaluationRalationshipEnriry",
-                params={
-                    "pjrdm": "<sid>",
-                    "wjid": firstwjid,
-                    "bpmc": "", "sfyp": "0", "xnxq": xnxq,
-                    "pageNum": "1", "pageSize": "50",
-                    "zc": "", "xqj": "", "jc": "", "skdd": "",
-                    "kkyxdm": "", "bpssyxdm": "", "kcmc": "", "sfcxqbwj": "0",
-                    "rwid": rwid,       # kept for category context; backend tolerates it
-                    "lsjgzt": "",
-                },
-                timeout=_net.service_timeout("tis"),
-            )
-            data = courses_resp.json()
-            if data.get("code") != "200":
-                # Skip failed categories (e.g. empty categories)
-                continue
-
-            for c in data["result"]["list"]:
-                lsjgzt = c.get("lsjgzt", "0")
-                # lsjgzt=2 → submitted (submitted after clicking 提交 button in browser)
-                # lsjgzt=3 → saved-draft (form filled and saved, but not yet submitted)
-                # lsjgzt=0 → not-yet-started
-                if lsjgzt == "0":
-                    status_text = "待评价"
-                elif lsjgzt == "1":
-                    status_text = "已放弃"
-                elif lsjgzt == "2":
-                    status_text = "已评价"
-                elif lsjgzt == "3":
-                    status_text = "已保存"
-                elif lsjgzt == "4":
-                    status_text = "未结课"
-                elif lsjgzt == "5":
-                    status_text = "已评价"
-                else:
-                    status_text = "未知"
-                all_courses.append({
-                    "course_name": c.get("kcmc", ""),
-                    "course_code": c.get("kcdm", ""),
-                    "teacher": c.get("bpdm", ""),      # department code = teacher dept
-                    "task_type": task_type,
-                    "department": c.get("yxmc", ""),    # school name
-                    "class_info": c.get("bj", ""),
-                    "lsjgzt": c.get("lsjgzt", "0"),
-                    "deadline": c.get("jzsj", ""),
-                    "status_text": status_text,
-                    "xnxq": xnxq_raw,
-                    "wjid": c.get("wjid", ""),
-                    "jgwid": c.get("jgwid", ""),
-                    "rwh": c.get("rwh", ""),
-                    "questionnaire_uuid": c.get("sxz", ""),  # encrypted form id
-                    "theme_uuid": "",
-                    "task_rwid": rwid,
-                })
-
-        # Filter by status
-        result: list[dict] = []
-        for c in all_courses:
-            lsjgzt = c["lsjgzt"]
-            if status == "pending" and lsjgzt != "0":
-                continue
-            if status == "draft" and lsjgzt != "3":
-                continue
-            if status == "submitted" and lsjgzt not in ("2", "5"):
-                continue
-            result.append(c)
-
-        return result
+    def evaluations(self, xnxq=None, status="all", *, session=None) -> list[dict]:
+        """Read current tasks through the verified REST client and signed-in identity."""
+        from .rest import EvaluationClient
+        courses = EvaluationClient(session=self.session if session is None else session).evaluations(xnxq, status)
+        for course in courses:
+            raw = course["raw"]
+            course.update(jgwid=raw.get("jgwid", ""),
+                          questionnaire_uuid=raw.get("sxz", ""), theme_uuid="")
+        return courses
 
     def open_evaluation(self, course: dict, xnxq: Optional[str] = None) -> Evaluation:
         """

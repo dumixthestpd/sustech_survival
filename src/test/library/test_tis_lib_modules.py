@@ -51,37 +51,19 @@ class TestTISEvalDirectImport:
             assert len(deprec) == 0, f"get_auth deprecation in eval: {deprec}"
 
 
-class TestTISEvalDeprecated:
-    """tis/eval is deprecated — TIS 评教 window closed 2026-06-05.
+class TestTISEvalRestored:
+    """A re-observed evaluation client must not claim the old window is closed."""
 
-    Both the package (eval/__init__.py) and the legacy shim (eval.py) must
-    emit a DeprecationWarning on import explaining the closure.
-    """
-
-    def test_eval_deprecated_on_import(self):
+    def test_current_evaluation_api_import_has_no_stale_closure_warning(self):
         import importlib
-        import sustech_survival.tis.eval as eval_mod  # noqa: F401
-
-        with warnings.catch_warnings(record=True) as w:
+        import sustech_survival.tis.eval as eval_mod
+        with warnings.catch_warnings(record=True) as captured:
             warnings.simplefilter("always")
             importlib.reload(eval_mod)
+        assert not [warning for warning in captured if "2026-06-05" in str(warning.message)]
+        assert callable(eval_mod.EvaluationClient)
+        assert callable(eval_mod.EvaluationForm)
 
-            deprec = [
-                x for x in w
-                if issubclass(x.category, DeprecationWarning)
-                and "2026-06-05" in str(x.message)
-            ]
-            assert deprec, (
-                "expected a DeprecationWarning mentioning the 2026-06-05 "
-                f"closure; got: {[str(x.message) for x in w]}"
-            )
-
-            messages = [str(x.message) for x in w
-                        if issubclass(x.category, DeprecationWarning)]
-            assert any("TIS web UI" in m for m in messages), (
-                "deprecation message should point users to the TIS web UI; "
-                f"got: {messages}"
-            )
 
 
 class TestTISExamsDirectImport:
