@@ -138,6 +138,7 @@ def cle_cmd() -> None:
 
 _mount("bb", bb_cmd)
 _mount("tis", tis_cmd)
+_mount("ws", ws_cmd)
 _mount("nces", nces_cmd)
 _mount("ehall.cle", cle_cmd)
 _mount_into(tis_cmd, "classroom", "tis.classroom")
@@ -1243,24 +1244,6 @@ def ws_list_cmd(page, page_size, year_code, project_type, grade_id, as_json) -> 
         click.echo(_json.dumps(result, ensure_ascii=False, indent=2))
         return
     click.echo(f"\n📋 第 {result['page']} 页 / 共 {result['record_count']} 个项目")
-    for p in result["programs"]:
-        click.echo("")
-        _ws_print_program(p)
-
-
-@ws_cmd.command(name="search", help="Search programs by keyword.")
-@click.argument("query")
-@click.option("-p", "--page", default=1, show_default=True)
-@click.option("-n", "--page-size", default=10, show_default=True)
-@click.option("--json", "as_json", is_flag=True, help="Emit JSON.")
-def ws_search_cmd(query, page, page_size, as_json) -> None:
-    """Search programs by keyword."""
-    from ..ws.programs import search_programs
-    result = search_programs(query, page=page, page_size=page_size)
-    if as_json:
-        click.echo(_json.dumps(result, ensure_ascii=False, indent=2))
-        return
-    click.echo(f"\n🔍 '{query}' → {result['record_count']} 个结果")
     for p in result["programs"]:
         click.echo("")
         _ws_print_program(p)

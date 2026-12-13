@@ -1,26 +1,24 @@
-# WS (SUSTech Global)
+# WS exchange programmes
 
-Student exchange / abroad programs — search, details, application info.
-
-**Auth:** `WSAuth` — CAS-based, subclass of `WSProvider`.
-
----
+Run `sustech ws filters` for current IDs. Repeat `--filter KEY ID` to combine source, year, exchange period, type, nature, department, region and registration status. Preserve leading zeros. Use `--appliable-only` to check personal eligibility separately.
 
 ## CLI
 
 ```bash
-sustech ws list                   # list exchange programs
-sustech ws search "MIT"           # keyword search
-sustech ws detail <program_id>    # program details
+sustech ws list
+sustech ws filters
+sustech ws search "MIT"
+sustech ws search "" --filter YearCode 2026 --filter RegionCode 0114
+sustech ws show 123
 ```
-
----
 
 ## Python API
 
 ```python
-from sustech_survival.ws.programs import list_programs, search_programs, get_program_detail
+from sustech_survival import ws
 
-programs = list_programs(page=1, page_size=20)
-results = search_programs("MIT", page=1, page_size=10)
-detail = get_program_detail(program_id="...")
+options = ws.filter_options()
+results = ws.search_programs("", official_filters={"YearCode": "2026", "RegionCode": "0114"})
+if results["programs"]:
+    detail = ws.get_program_detail(results["programs"][0]["ID"])
+```

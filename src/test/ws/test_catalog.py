@@ -49,3 +49,15 @@ def test_official_filters_empty_count_skips_html_list(monkeypatch):
     assert client.get.call_args.kwargs["params"]["RegionCode"] == "0114"
     with pytest.raises(ValueError):
         ws.list_programs(official_filters={"userToken": "bad"})
+
+
+def test_unified_search_preserves_official_ids(monkeypatch):
+    from click.testing import CliRunner
+    from sustech_survival.cli.main import ws_cmd
+    from sustech_survival.ws import cli as module
+    search = Mock(return_value={"record_count": 0, "programs": []})
+    monkeypatch.setattr(module, "search_programs", search)
+    result = CliRunner().invoke(ws_cmd, ["search", "", "--filter", "RegionCode", "0114",
+                                         "--filter", "YearCode", "2026"])
+    assert result.exit_code == 0, result.output
+    assert search.call_args.kwargs["official_filters"] == {"RegionCode": "0114", "YearCode": "2026"}
