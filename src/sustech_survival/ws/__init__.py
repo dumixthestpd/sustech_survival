@@ -13,7 +13,7 @@ CLI:  python -m sustech_survival.ws <cmd>
 from __future__ import annotations
 
 from .programs import WSAuth, list_programs, search_programs, get_program_detail, get_count
-from .programs import catalog_programs
+from .programs import catalog_programs, filter_options
 from .catalog import filter_catalog
 
 __all__ = [
@@ -22,5 +22,5 @@ __all__ = [
     "get_program_detail",
     "search_programs",
     "get_count",
-    "catalog_programs", "filter_catalog",
+    "filter_options", "catalog_programs", "filter_catalog",
 ]

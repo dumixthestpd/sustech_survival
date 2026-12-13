@@ -124,6 +124,40 @@ _PROGRAM_LIST_FIELDS = {
 
 # -- API: list programs ---------------------------------------------------------
 
+FILTER_PATHS = {
+    "StudentExchangeProjectGradeID": "Dict/DictOptionList.do?itemName=StudentExchangeProjectGradeID",
+    "YearCode": "Dict/GetYearCodeNameList.do?prevNum=5&nextNum=2",
+    "StudentExchangeProjectTimeID": "Dict/DictOptionList.do?itemName=StudentExchangeProjectTimeID",
+    "Catagory2ID": "Dict/DictOptionList.do?itemName=StudentExchangeOutCatagoryID",
+    "StudentExchangeProjectClassID": "Dict/DictOptionList.do?itemName=StudentExchangeProjectClassID",
+    "AgencyCode": "SchoolProject/GetProjectAgencyCodeKey.do",
+    "RegionCode": "Dict/GetRegionListHomeList_2247.do",
+    "ProjectStatusID": "Dict/GetProjectStatus.do"
+}
+
+
+def filter_options() -> dict[str, dict[str, str]]:
+    """Official search dictionaries, preserving zero-padded IDs."""
+    tok, ts = user_token()
+    client = session()
+    options = {}
+    for key, path in FILTER_PATHS.items():
+        response = client.get(f"{WS_BASE}/{path}", params={"ts": ts, "userToken": tok},
+                              timeout=_net.service_timeout("ws"))
+        response.raise_for_status()
+        options[key] = {str(row["id"]): clean_str(row["text"]) for row in response.json()
+                        if row.get("id") not in (None, "") and row.get("text")}
+        if not options[key]:
+            raise ValueError(f"WS returned no options for {key}")
+    return options
+
+
+def _filters(values):
+    if set(values or {}) - FILTER_PATHS.keys():
+        raise ValueError("Unknown WS filter")
+    return {key: str(value) for key, value in (values or {}).items() if value not in ("", None)}
+
+
 def list_programs(
     *,
     page: int = 1,
@@ -132,6 +166,7 @@ def list_programs(
     region_code: str | None = None,
     project_type: int | None = None,
     grade_id: int | None = None,
+    official_filters: dict[str, str] | None = None,
     keywords: str | None = None,
 ) -> dict[str, Any]:
     """
@@ -154,9 +189,16 @@ def list_programs(
     if region_code:
         params["RegionCode"] = region_code
     if project_type:
-        params["ProjectType"] = project_type
+        params["Catagory2ID"] = project_type
+    if grade_id:
+        params["StudentExchangeProjectGradeID"] = grade_id
+    params.update(_filters(official_filters))
     if keywords:
         params["KeyWords"] = keywords
+
+    # WS sends an HTML exception page for a legitimate empty result.
+    if page == 1 and len(params) > 4 and _count(s, params) == 0:
+        return {"record_count": 0, "page": page, "page_size": page_size, "programs": []}
 
     r = s.get(
         f"{WS_BASE}/StudentExchange_2247/GetShortProjectListForStudent.do",
@@ -197,22 +239,24 @@ def list_programs(
 
 
 def search_programs(query: str, page: int = 1, page_size: int = 10, *, year: str = "",
-                    region: str = "", project_type: str = "", appliable_only: bool = False) -> dict[str, Any]:
+                    region: str = "", project_type: str = "", appliable_only: bool = False,
+                    official_filters: dict[str, str] | None = None) -> dict[str, Any]:
     """Search the complete catalog, then paginate matching programs."""
     from .catalog import filter_catalog
     if page < 1 or page_size < 1:
         raise ValueError("page and page_size must be positive")
-    rows = filter_catalog(catalog_programs(), query=query, year=year, region=region,
+    catalog = catalog_programs(official_filters) if official_filters else catalog_programs()
+    rows = filter_catalog(catalog, query=query, year=year, region=region,
                           project_type=project_type, appliable_only=appliable_only)
     offset = (page - 1) * page_size
     return {"record_count": len(rows), "page": page, "page_size": page_size,
             "programs": rows[offset:offset + page_size]}
 
 
-def catalog_programs() -> list[dict[str, Any]]:
+def catalog_programs(official_filters: dict[str, str] | None = None) -> list[dict[str, Any]]:
     """Load all WS pages for reliable local keyword search and combined facets."""
     from .catalog import collect_pages
-    return collect_pages(list_programs)
+    return collect_pages(lambda **kw: list_programs(official_filters=official_filters, **kw))
 
 
 def get_count(
@@ -220,6 +264,7 @@ def get_count(
     region_code: str | None = None,
     project_type: int | None = None,
     keywords: str | None = None,
+    *, official_filters: dict[str, str] | None = None,
 ) -> int:
     """Return total count matching filters."""
     tok, ts = user_token()
@@ -230,20 +275,22 @@ def get_count(
     if region_code:
         params["RegionCode"] = region_code
     if project_type:
-        params["ProjectType"] = project_type
+        params["Catagory2ID"] = project_type
     if keywords:
         params["KeyWords"] = keywords
 
+    params.update(_filters(official_filters))
+    return _count(s, params)
+
+
+def _count(s, params):
     r = s.get(
         f"{WS_BASE}/StudentExchange_2247/GetShortProjectListCountForStudent.do",
         params=params,
         timeout=_net.service_timeout("ws"),
     )
-    try:
-        data = json.loads(r.text)
-        return int(data.get("RecordCount", 0))
-    except (json.JSONDecodeError, ValueError):
-        return 0
+    r.raise_for_status()
+    return int(json.loads(r.text)["RecordCount"])
 
 
 # -- API: program detail -------------------------------------------------------

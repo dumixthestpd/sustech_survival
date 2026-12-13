@@ -86,6 +86,13 @@ def list_cmd(page, page_size, year_code, project_type, grade_id, as_json) -> Non
         _ws_print_program(p)
 
 
+@cli.command(name="filters")
+def filters_cmd():
+    """List official WS filter keys, IDs and labels."""
+    from .programs import filter_options
+    click.echo(json.dumps(filter_options(), ensure_ascii=False, indent=2))
+
+
 @cli.command(name="search", help="Search programs by keyword.")
 @click.argument("query")
 @click.option("--year", default="", help="Catalog year")
@@ -95,9 +102,14 @@ def list_cmd(page, page_size, year_code, project_type, grade_id, as_json) -> Non
 @click.option("-p", "--page", default=1, show_default=True)
 @click.option("-n", "--page-size", default=10, show_default=True)
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON.")
-def search_cmd(query, page, page_size, as_json, year, region, project_type, appliable_only) -> None:
+@click.option("--filter", "filters", multiple=True, nargs=2, metavar="KEY ID",
+              help="Official filter from ws filters. Repeat to combine.")
+def search_cmd(filters, query, page, page_size, as_json, year, region, project_type, appliable_only) -> None:
     """Search programs by keyword."""
-    result = search_programs(query, page=page, page_size=page_size, year=year, region=region,
+    from .programs import FILTER_PATHS
+    if set(dict(filters)) - FILTER_PATHS.keys():
+        raise click.BadParameter("Unknown WS key. See ws filters.")
+    result = search_programs(query, official_filters=dict(filters), page=page, page_size=page_size, year=year, region=region,
                              project_type=project_type, appliable_only=appliable_only)
     if as_json:
         click.echo(json.dumps(result, ensure_ascii=False, indent=2))

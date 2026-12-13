@@ -35,3 +35,17 @@ def test_ineligible_and_unknown_flags_are_excluded_only_when_requested():
 def test_program_names_retain_decoded_entities_for_search():
     from sustech_survival.ws.programs import clean_str
     assert clean_str("<b>AT&amp;T</b>&nbsp;Summer") == "AT&T Summer"
+
+
+def test_official_filters_empty_count_skips_html_list(monkeypatch):
+    from sustech_survival.ws import programs as ws
+    client = Mock()
+    client.get.return_value.text = '{"RecordCount":0}'
+    monkeypatch.setattr(ws, "session", lambda: client)
+    monkeypatch.setattr(ws, "user_token", lambda: ("test", "ts"))
+    assert ws.catalog_programs({"RegionCode": "0114", "ProjectStatusID": "1"}) == []
+    client.get.assert_called_once()
+    assert "ListCount" in client.get.call_args.args[0]
+    assert client.get.call_args.kwargs["params"]["RegionCode"] == "0114"
+    with pytest.raises(ValueError):
+        ws.list_programs(official_filters={"userToken": "bad"})
