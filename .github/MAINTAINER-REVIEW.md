@@ -33,6 +33,23 @@ If a completed PR workflow has no PR association, the gate also checks the curre
 open PR heads in this repository. Stale, closed and foreign heads remain excluded.
 An unmatched obsolete run is logged explicitly instead of implying a current PR passed.
 
+## Affiliation exceptions
+
+SUSTECH_TRUSTED_USER_IDS is a repository Actions variable containing a JSON
+array of numeric GitHub user IDs explicitly approved by the owner. This does
+not assert student status. Remove an ID to revoke its exception.
+
+The maintainer machine refreshes the SUSTECH_VIBECODING_MEMBERS Actions
+secret daily with the organization ID, Unix timestamp and numeric member IDs
+from an authenticated member account. Never publish the roster or store a
+personal access token in the repository. After a membership change, run
+Sync-VibeCoding.ps1 and re-evaluate affected PRs and issues. Snapshots
+expire after 72 hours. The manual registry remains available independently.
+
+Both paths waive only affiliation and its reference for human accounts.
+Keep current-head validation, the applicable declaration, review and CI.
+The same accounts receive campus issue priority.
+
 ## Accept a contributor once
 
 Review the public GitHub SUSTech statement or privately supplied campus identity.

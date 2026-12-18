@@ -14,6 +14,11 @@ Other bots and human contributors do not inherit this exception.
 
 ## First contribution: affiliation review
 
+SUSTech-VibeCoding members and contributors explicitly exempted by the owner
+can leave the verification reference blank. This includes private memberships
+after the next roster sync. The validation checklist still applies.
+
+
 Before your first PR, identify your relationship to SUSTech. There are two routes:
 
 - **Public GitHub statement:** your profile clearly states your SUSTech identity

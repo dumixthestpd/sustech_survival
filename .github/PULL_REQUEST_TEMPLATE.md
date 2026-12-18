@@ -10,6 +10,9 @@ Describe the problem, affected service, result, and linked issue.
 
 ## Affiliation
 
+SUSTech-VibeCoding members and owner-approved exceptions may skip this section.
+Complete the validation section below.
+
 Verification reference: <!-- opaque maintainer-issued reference only -->
 
 For your first contribution, link your clear SUSTech GitHub profile statement,

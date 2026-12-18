@@ -36,7 +36,29 @@ function officialDependabot(pr) {
     && pr.head?.repo?.full_name === pr.base.repo.full_name;
 }
 
-function eligibility(pr, owner, contributors, validations) {
+// Only trusted workflow configuration can waive the affiliation reference.
+function exemptIds(env) {
+  const ids = new Set();
+  const add = list => {
+    if (Array.isArray(list)) for (const id of list) {
+      if (Number.isSafeInteger(id) && id > 0) ids.add(id);
+    }
+  };
+  try { add(JSON.parse(env.SUSTECH_TRUSTED_USER_IDS || '[]')); } catch {}
+  try {
+    const snapshot = JSON.parse(env.SUSTECH_VIBECODING_MEMBERS || '{}');
+    const age = Math.floor(Date.now() / 1000) - snapshot.issued;
+    if (snapshot.org === 347401844 && Number.isSafeInteger(snapshot.issued)
+        && age >= 0 && age < 72 * 3600) add(snapshot.ids);
+  } catch {}
+  return ids;
+}
+
+function exempt(user, ids) {
+  return user.type === 'User' && ids.has(user.id);
+}
+
+function eligibility(pr, owner, contributors, validations, ids = new Set()) {
   if (pr.user.login.toLowerCase() === owner.toLowerCase()) {
     return { ok: true, reason: 'Repository owner exception; no claim of logged-in testing.' };
   }
@@ -49,9 +71,10 @@ function eligibility(pr, owner, contributors, validations) {
       : { ok: false, reason: 'Official Dependabot needs an exact-head dependency-only maintainer review; human campus identity is not applicable.' };
   }
   const author = member(pr.user.login, contributors);
-  if (!author) return { ok: false, reason: 'First-contribution SUSTech affiliation review is required.' };
+  const waived = exempt(pr.user, ids);
+  if (!waived && !author) return { ok: false, reason: 'First-contribution SUSTech affiliation review is required.' };
   const body = pr.body || '';
-  if (!body.split(/\r?\n/).some(line => line.trim() === `Verification reference: ${author.reference}`)) {
+  if (!waived && !body.split(/\r?\n/).some(line => line.trim() === `Verification reference: ${author.reference}`)) {
     return { ok: false, reason: 'PR must include the accepted opaque affiliation reference.' };
   }
   const record = Object.hasOwn(validations, String(pr.number)) && validations[String(pr.number)];
@@ -68,16 +91,16 @@ function eligibility(pr, owner, contributors, validations) {
   return { ok: false, reason: 'An applicable explicit stability declaration and maintainer validation are required.' };
 }
 
-function issueLabel(issue, owner, contributors) {
-  if (issue.user.login.toLowerCase() === owner.toLowerCase() || member(issue.user.login, contributors)) {
+function issueLabel(issue, owner, contributors, ids = new Set()) {
+  if (issue.user.login.toLowerCase() === owner.toLowerCase() || exempt(issue.user, ids) || member(issue.user.login, contributors)) {
     return LABELS[0];
   }
   return /^### SUSTech relationship\r?\n\s*Unaffiliated\s*(?:\r?\n|$)/m.test(issue.body || '')
     ? LABELS[2] : LABELS[1];
 }
 
-async function triage(github, repo, issue, contributors) {
-  const desired = issueLabel(issue, repo.owner, contributors);
+async function triage(github, repo, issue, contributors, ids) {
+  const desired = issueLabel(issue, repo.owner, contributors, ids);
   const labels = await github.paginate(github.rest.issues.listLabelsForRepo, { ...repo, per_page: 100 });
   if (!labels.some(label => label.name === desired)) {
     await github.rest.issues.createLabel({ ...repo, name: desired,
@@ -93,10 +116,10 @@ async function triage(github, repo, issue, contributors) {
   }
 }
 
-async function checkPR(github, repo, pr, contributors, validations, forcedFailure) {
+async function checkPR(github, repo, pr, contributors, validations, forcedFailure, ids) {
   if (pr.state !== 'open') return;
   const result = forcedFailure ? { ok: false, reason: forcedFailure }
-    : eligibility(pr, repo.owner, contributors, validations);
+    : eligibility(pr, repo.owner, contributors, validations, ids);
   const external_id = `sustech-affiliation:${pr.number}:${pr.head.sha}`;
   const checks = await github.paginate(github.rest.checks.listForRef, {
     ...repo, ref: pr.head.sha, check_name: CHECK, per_page: 100,
@@ -139,6 +162,7 @@ async function run({ github, context, core, env }) {
         || !Number.isSafeInteger(Number(number))) throw new Error('Invalid item type or number.');
     numbers = [Number(number)];
   } else throw new Error('Unsupported event.');
+  const ids = exemptIds(env);
   let contributors;
   let validations;
   let forcedFailure;
@@ -153,12 +177,12 @@ async function run({ github, context, core, env }) {
       const { data: pr } = await github.rest.pulls.get({ ...repo, pull_number: number });
       if (pr.base.repo.full_name.toLowerCase() !== `${repo.owner}/${repo.repo}`.toLowerCase()) continue;
       if (context.eventName === 'workflow_run' && pr.head.sha !== context.payload.workflow_run.head_sha) continue;
-      await checkPR(github, repo, pr, contributors, validations, forcedFailure);
+      await checkPR(github, repo, pr, contributors, validations, forcedFailure, ids);
     } else {
       if (forcedFailure) throw new Error(forcedFailure);
       const { data: issue } = await github.rest.issues.get({ ...repo, issue_number: number });
       if (issue.pull_request) throw new Error('Use kind=pull_request for a pull request.');
-      await triage(github, repo, issue, contributors);
+      await triage(github, repo, issue, contributors, ids);
     }
   }
   if (forcedFailure) throw new Error(forcedFailure);

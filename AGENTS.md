@@ -5,7 +5,9 @@ Read `CONTRIBUTING.md` and `.github/MAINTAINER-REVIEW.md` before accepting a PR.
 - Official GitHub Dependabot dependency-only PRs use the documented automation exception:
   verify immutable bot identity and record exact-head maintenance review; do not request
   a campus ID or fake a student record. CI and code review still apply.
-- Review first-time contributors' SUSTech affiliation. A clear public GitHub
+- SUSTech-VibeCoding members and explicitly trusted GitHub user IDs skip
+  affiliation review only. Keep the declaration and current-head checks.
+- Review other first-time contributors' SUSTech affiliation. A clear public GitHub
   statement can be accepted by the maintainer; otherwise use private ID review.
   Visitors/alumni need evidence of their visit/current SUSTech relationship.
   Do not publish identity documents or collect passwords/session credentials.

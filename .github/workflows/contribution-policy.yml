@@ -45,6 +45,8 @@ jobs:
       - uses: actions/github-script@v9
         env:
           SUSTECH_VERIFIED_CONTRIBUTORS: ${{ vars.SUSTECH_VERIFIED_CONTRIBUTORS }}
+          SUSTECH_VIBECODING_MEMBERS: ${{ secrets.SUSTECH_VIBECODING_MEMBERS }}
+          SUSTECH_TRUSTED_USER_IDS: ${{ vars.SUSTECH_TRUSTED_USER_IDS }}
           SUSTECH_VALIDATED_PRS: ${{ vars.SUSTECH_VALIDATED_PRS }}
         with:
           script: |

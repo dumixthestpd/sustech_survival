@@ -220,7 +220,10 @@ test('privileged workflow only checks out trusted default branch and uses data-o
   const workflow = fs.readFileSync(path.join(__dirname, '../workflows/contribution-policy.yml'), 'utf8');
   assert.match(workflow, /ref: \$\{\{ github\.event\.repository\.default_branch \}\}/);
   assert.match(workflow, /persist-credentials: false/);
-  assert.doesNotMatch(workflow, /pull_request_target|download-artifact|head\.sha|github\.event\.inputs|secrets\./);
+  // The roster contains numeric IDs only. No personal access token is used.
+  const roster = 'SUSTECH_VIBECODING_MEMBERS: ${{ secrets.SUSTECH_VIBECODING_MEMBERS }}';
+  assert.ok(workflow.includes(roster));
+  assert.doesNotMatch(workflow.replace(roster, ''), /pull_request_target|download-artifact|head\.sha|github\.event\.inputs|secrets\./);
 });
 
 test('workflow concurrency serializes all events and queues pending runs without replacement', () => {
@@ -293,4 +296,38 @@ test('invalid registries cannot pass through the official Dependabot exception',
   f.env.SUSTECH_VERIFIED_CONTRIBUTORS='null';
   await assert.rejects(run(f),/registry.*invalid/i);
   assert.equal(f.writes.length,1); assert.equal(f.writes[0][1].conclusion,'failure');
+});
+
+test('organization and maintainer exemptions waive only affiliation', async () => {
+  const user = { login: 'renamed', type: 'User', id: 123 };
+  const now = Math.floor(Date.now() / 1000);
+  const snapshot = { org: 347401844, issued: now, ids: [123] };
+  const body = '- [x] ' + LIVE;
+  async function passes(data, overrides = {}, records = validations, trusted = '[]') {
+    const f = fixture('workflow_dispatch', { inputs: { kind: 'pull_request', number: '7' } },
+      pr({ user, body, ...overrides }));
+    f.env.SUSTECH_VIBECODING_MEMBERS = JSON.stringify(data);
+    f.env.SUSTECH_TRUSTED_USER_IDS = trusted;
+    f.env.SUSTECH_VALIDATED_PRS = JSON.stringify(records);
+    await run(f);
+    return f.writes[0][1].conclusion === 'success';
+  }
+  assert.equal(await passes(snapshot), true);
+  assert.equal(await passes({}, {}, validations, '[123]'), true);
+  assert.equal(await passes(snapshot, {}, {}), false);
+  assert.equal(await passes(snapshot, { body: '' }), false);
+  assert.equal(await passes(snapshot, { head: { sha: 'changed' } }), false);
+  assert.equal(await passes(snapshot, { user: { ...user, type: 'Bot' } }), false);
+  assert.equal(await passes(snapshot, { user: { ...user, id: 124 } }), false);
+  for (const bad of [{}, { ...snapshot, issued: now - 259200 }, { ...snapshot, org: 1 }, { ...snapshot, ids: ['123'] }]) {
+    assert.equal(await passes(bad), false);
+  }
+  const f = fixture('issues', { issue: { number: 7 } }, pr({ user, labels: [] }));
+  f.env.SUSTECH_VIBECODING_MEMBERS = JSON.stringify(snapshot);
+  await run(f);
+  assert.deepEqual(f.writes[0][1].labels, ['triage:campus']);
+  const manual = fixture('workflow_dispatch', { inputs: { kind: 'pull_request', number: '7' } });
+  manual.env.SUSTECH_VIBECODING_MEMBERS = 'broken';
+  await run(manual);
+  assert.equal(manual.writes[0][1].conclusion, 'success');
 });
